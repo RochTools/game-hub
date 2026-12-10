@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#3d97ff">
+<meta name="description" content="Pop the bubbles. Catch the bounce. A fast, offline-ready arcade game.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<title>Bubble Bounce — Catch the feeling</title>
+<style>
+:root{color-scheme:dark;--bg:#080c1c;--muted:#8993af;--mint:#8bf6ca;--hud-top:10px}
+/* fullscreen / installed app: system bar or camera cut-out can cover the top, so push the HUD down */
+@media(display-mode:fullscreen),(display-mode:standalone){:root{--hud-top:30px}}
+:root:fullscreen,:root.fs{--hud-top:30px}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:var(--bg);color:#f4f5ff;
+  font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body{height:100vh;height:100dvh;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+  background:linear-gradient(#3d97ff,#3d97ff) top/100% env(safe-area-inset-top) no-repeat,radial-gradient(ellipse at 15% 0%,#1a2348 0,transparent 48%),radial-gradient(ellipse at 95% 95%,#142e34 0,transparent 40%),#080c1c}
+button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button:focus-visible{outline:3px solid #b9a2ff;outline-offset:4px}
+button:disabled{opacity:.4;cursor:default}
+[hidden]{display:none!important}
+
+.shell{height:100%;display:flex;flex-direction:column;width:100%;max-width:520px;margin:0 auto}
+.top{flex:0 0 54px;display:flex;align-items:center;padding:0 6px}
+.brand{display:flex;align-items:center;gap:10px;font-size:17px;font-weight:800;letter-spacing:-.5px}
+.brand-mark{height:30px;width:30px;border-radius:10px;background:linear-gradient(135deg,#ae9cff,#6c57df);position:relative}
+.brand-mark:before{content:"";position:absolute;background:#fff;width:11px;height:11px;border-radius:50%;top:6px;left:10px}
+.brand-mark:after{content:"";position:absolute;background:#c8ffeb;width:18px;height:4px;border-radius:8px;bottom:6px;left:6px}
+
+.layout{flex:1;min-height:0;display:flex;margin-bottom:14px}
+.game-card{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;border:1px solid #ffffff12;background:#0e1428;border-radius:18px;overflow:hidden}
+.hud{flex:none;display:flex;align-items:center;justify-content:space-between;padding:calc(8px + var(--hud-top)) 14px 8px;gap:10px;background:linear-gradient(180deg,#3d97ff,#2679ec);box-shadow:0 2px 10px rgba(20,70,160,.35);position:relative;z-index:3}
+.stats{display:flex;gap:22px}
+.label{font-size:9px;letter-spacing:1.6px;font-weight:700;color:rgba(235,246,255,.82);margin-bottom:2px}
+.value{font-size:21px;font-weight:750;font-variant-numeric:tabular-nums;letter-spacing:-.8px;line-height:1.1}
+.value{color:#fff}
+.value.mint{color:#fff}
+#lives{color:#ffe3ea!important}
+.hud-controls{display:flex;gap:8px}
+.icon-btn{border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.18);color:#fff;width:44px;height:44px;border-radius:13px;display:grid;place-items:center}
+.icon-btn svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+
+.stage{position:relative;flex:1;min-height:0;display:flex;justify-content:center;align-items:flex-end;background:radial-gradient(ellipse at 50% 22%,#1d2650,#0b1123 72%);touch-action:none;overflow:hidden}
+canvas{display:block;touch-action:none;flex:none;position:relative;z-index:1}
+.bg-layer{position:absolute;inset:0;background-size:cover;background-position:center bottom;background-repeat:no-repeat;opacity:0;will-change:opacity;pointer-events:none}
+.veil{position:absolute;inset:0;z-index:1;pointer-events:none}
+.overlay{--acc:#2f8cff;--acc-rgb:47,140,255;--ink:#12305a;position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;overflow:hidden;
+  background:radial-gradient(ellipse at 50% 28%,rgba(255,255,255,.95),transparent 62%),linear-gradient(180deg,#e6f5ff,#bde0ff)}   /* opaque light blue-white: game hidden behind */
+.overlay[data-kind=paused]{--acc:#6c63ff;--acc-rgb:108,99,255}
+.overlay[data-kind=over]{--acc:#ff5c7a;--acc-rgb:255,92,122}
+.overlay[data-kind=level]{--acc:#0ea77a;--acc-rgb:14,167,122}
+#confetti{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+.modal{width:100%;max-width:320px;padding:30px 24px 22px;border-radius:28px;position:relative;z-index:1;overflow:hidden;
+  background:linear-gradient(165deg,#ffffff,#eaf5ff);
+  border:1.5px solid rgba(var(--acc-rgb),.5);
+  box-shadow:0 0 0 6px rgba(var(--acc-rgb),.10),0 22px 50px rgba(30,90,160,.28),inset 0 1px 0 #fff;
+  animation:pop .26s cubic-bezier(.2,1.2,.4,1)}
+@keyframes pop{from{opacity:0;transform:translateY(14px) scale(.93)}to{opacity:1;transform:none}}
+.modal:before{content:"";position:absolute;left:50%;top:0;width:90px;height:4px;transform:translateX(-50%);border-radius:0 0 4px 4px;background:var(--acc)}
+.orb{width:64px;height:64px;border-radius:22px;margin:0 auto 16px;display:grid;place-items:center;background:linear-gradient(145deg,rgba(var(--acc-rgb),.22),rgba(var(--acc-rgb),.07));border:1px solid rgba(var(--acc-rgb),.45);color:var(--acc);font-size:30px}
+.eyebrow{color:var(--acc,#2f8cff);font-size:10px;letter-spacing:2.8px;font-weight:750;margin:0 0 6px}
+.modal h2,.dialog h2{font-size:30px;letter-spacing:-1.2px;margin:6px 0 10px;line-height:1.1;color:var(--ink,#12305a)}
+.modal p{color:#4b6a93;font-size:13px;line-height:1.65;margin:0 auto 20px;max-width:270px}
+.primary{display:block;width:100%;padding:16px 24px;background:var(--acc,#2f8cff);color:#fff;border:0;border-radius:15px;font-weight:800;font-size:15px;box-shadow:0 8px 20px rgba(var(--acc-rgb,47,140,255),.35)}
+.primary:active{filter:brightness(1.08);transform:scale(.98)}
+.revive{background:linear-gradient(180deg,#ffbe2e,#f5a60b);color:#4a2c00;margin-bottom:10px;box-shadow:0 8px 20px rgba(245,166,11,.4);display:flex!important;align-items:center;justify-content:center;gap:2px}
+.revive:disabled{box-shadow:none;filter:grayscale(.5)} .revive[hidden]{display:none!important}
+.ghost{display:block;width:100%;margin-top:10px;padding:13px 20px;border:1px solid rgba(47,140,255,.4);background:#e4f1ff;border-radius:14px;color:#2a62c4;font-weight:650;font-size:13px}
+.hint{font-size:10px!important;letter-spacing:.6px;margin:16px auto 0!important;padding-top:14px;border-top:1px solid #12305a1a;color:#7a93b5!important;max-width:none!important}
+/* win modal: shine sweep, pulsing star, shimmering title (confetti is drawn on #confetti) */
+.overlay[data-kind=level] .modal{background:linear-gradient(165deg,#ffffff,#e3fff3 75%)}
+.overlay[data-kind=level] .modal:after{content:"";position:absolute;top:-20%;bottom:-20%;left:-60%;width:38%;pointer-events:none;background:linear-gradient(100deg,transparent,rgba(255,255,255,.9),transparent);transform:skewX(-18deg);animation:sheen 2.8s ease-in-out infinite}
+@keyframes sheen{0%{left:-60%}55%,100%{left:135%}}
+.overlay[data-kind=level] .orb{animation:glowpulse 1.6s ease-in-out infinite}
+@keyframes glowpulse{0%,100%{box-shadow:0 0 0 0 rgba(var(--acc-rgb),.45)}60%{box-shadow:0 0 0 14px rgba(var(--acc-rgb),0),0 0 24px rgba(var(--acc-rgb),.5)}}
+.overlay[data-kind=level] .modal h2{background:linear-gradient(90deg,#12305a,#0ea77a,#2f8cff,#12305a);background-size:220% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shimmer 3s linear infinite}
+@keyframes shimmer{to{background-position:220% center}}
+@media(prefers-reduced-motion:reduce){.overlay .modal:after,.overlay .orb,.overlay .modal h2{animation:none!important}}
+.game-foot{flex:none;padding:9px 18px;display:flex;justify-content:space-between;color:#74829f;font-size:10px;border-top:1px solid #ffffff09}
+.heart{color:#f5a4bc;letter-spacing:4px}
+
+.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 150px);transform:translateX(-50%);pointer-events:none;box-shadow:0 10px 30px rgba(20,70,140,.35);padding:13px 19px;border-radius:14px;border:1.5px solid #2f8cff55;background:#fff;color:#12305a;font-weight:650;z-index:30;max-width:90vw;font-size:12px;text-align:center}
+.dialog{position:fixed;inset:0;background:rgba(160,205,245,.9);z-index:20;display:grid;place-items:center;padding:20px}
+.dialog-box{--ink:#12305a;max-width:380px;width:100%;background:linear-gradient(165deg,#ffffff,#eaf5ff);border:1.5px solid #2f8cff66;border-radius:26px;padding:26px;box-shadow:0 0 0 6px #2f8cff14,0 22px 50px rgba(30,90,160,.3)}
+.dialog h2{font-size:24px;margin:2px 0 10px}
+.dialog p{font-size:13px;line-height:1.8;color:#4b6a93}
+.dialog .primary{margin-top:22px}
+.menu-box{max-height:calc(100dvh - 40px);overflow:auto}
+/* full-screen menu */
+#menuDialog{display:block;padding:0;background:linear-gradient(180deg,#eaf6ff,#bfe1ff);overflow:hidden}
+#menuDialog .menu-box{position:relative;max-width:none;max-height:none;width:100%;height:100%;border:0;border-radius:0;box-shadow:none;background:transparent;overflow:auto;-webkit-overflow-scrolling:touch;
+  padding:calc(env(safe-area-inset-top) + 22px) 18px calc(env(safe-area-inset-bottom) + 22px);display:flex;flex-direction:column;align-items:center}
+#menuDialog .menu-box>*{width:100%;max-width:520px;flex:none}
+#menuDialog .menu-box>.menu-x{position:absolute;top:calc(env(safe-area-inset-top) + 14px);right:14px;width:46px;height:46px;max-width:none}
+#menuDialog .primary{margin-top:22px}
+.menu-x{border:1.5px solid #2f8cff55;background:#fff;color:#2a62c4;border-radius:14px;display:grid;place-items:center;box-shadow:0 4px 12px rgba(30,90,160,.18)}
+.menu-x svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
+@media(min-width:560px){.themes{grid-template-columns:repeat(3,1fr)}}
+.important{display:block;width:100%;text-align:center;border:2px solid #f5a60b;background:linear-gradient(180deg,#fff9e6,#ffefc2);border-radius:16px;padding:13px 14px 12px;color:#6b4300;box-shadow:0 4px 14px rgba(245,166,11,.22)}
+.important .imp-h{display:block;font-size:11px;font-weight:800;letter-spacing:2.2px;color:#b06d00;margin-bottom:6px}
+.important .imp-t{display:block;font-size:15px;font-weight:700;line-height:1.9}
+.important:active{transform:scale(.98)}
+.important.wiggle{animation:wiggle .5s ease}
+@keyframes wiggle{0%,100%{transform:none}20%{transform:rotate(-1.6deg)}40%{transform:rotate(1.6deg)}60%{transform:rotate(-1deg)}80%{transform:rotate(.8deg)}}
+.sheet-sec{margin:16px 0 0;text-align:left}
+.sheet-h{font-size:10px;letter-spacing:2.2px;font-weight:750;color:#4b6a93;margin:0 0 10px}
+.themes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.theme-card{position:relative;border:2px solid #cfe3f7;background:#fff;border-radius:16px;padding:0;overflow:hidden;text-align:left;color:var(--ink)}
+.theme-card .thumb{display:block;height:74px;background-size:cover;background-position:center bottom;background-color:#cfe6ff}
+.theme-card .nm{display:block;padding:8px 10px 9px;font-size:12px;font-weight:700}
+.theme-card small{display:block;font-weight:500;font-size:10px;color:#6b86ab;margin-top:2px}
+.coin-dot,.value.coin:before{content:"";display:inline-block;width:1.2em;height:1.2em;margin-right:7px;vertical-align:-.28em;
+  background:url(coin.webp) center/contain no-repeat,radial-gradient(circle at 35% 30%,#fff3b0,#ffc83d 55%,#e09b00);border-radius:50%;filter:drop-shadow(0 1px 2px rgba(0,50,120,.45))}
+.coin-dot{width:22px;height:22px;margin-right:6px;vertical-align:middle}
+.theme-h{display:flex;justify-content:space-between;align-items:center}
+.menu-bank{display:inline-flex;align-items:center;font-size:14px;letter-spacing:0;color:#12305a;font-weight:800}
+.theme-card.locked .thumb{filter:grayscale(.9) brightness(.7)}
+.theme-card .price{color:#b07400;font-weight:700}
+.theme-card.armed{border-color:#f5a60b;box-shadow:0 0 0 3px #f5a60b44}
+.theme-card .badge{position:absolute;top:6px;left:6px;max-width:60%;padding:3px 8px;border-radius:20px;font-size:10px;font-weight:800;letter-spacing:.6px;color:#fff;background:var(--bc,#ff5c7a);box-shadow:0 2px 6px #0004;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.theme-card .lock{position:absolute;top:6px;right:6px;width:26px;height:26px;border-radius:50%;background:rgba(255,255,255,.93);display:grid;place-items:center;font-size:13px;box-shadow:0 2px 6px #0003}
+.theme-card.sel{border-color:#2f8cff;box-shadow:0 0 0 3px #2f8cff33}
+.theme-card.sel:after{content:"✓";position:absolute;top:6px;right:6px;width:22px;height:22px;border-radius:50%;background:#2f8cff;color:#fff;font-size:13px;font-weight:800;display:grid;place-items:center}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#fff;border:2px solid #cfe3f7;border-radius:16px;padding:11px 14px;font-weight:700;font-size:14px;color:var(--ink)}
+.switch{width:52px;height:30px;border-radius:30px;border:0;background:#c3d4e8;position:relative;flex:none;transition:background .15s}
+.switch:after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 2px 5px #0003;transition:transform .15s}
+.switch[aria-checked=true]{background:#2f8cff}
+.switch[aria-checked=true]:after{transform:translateX(22px)}
+
+/* Phones: edge-to-edge, no header/footer, everything for the playfield */
+@media(max-width:760px){
+  .top,.game-foot{display:none}
+  .layout{margin:0}
+  .game-card{border:0;border-radius:0}
+  .shell{max-width:none}
+}
+@media(max-height:520px){.orb{display:none}.modal{padding:18px 18px 14px}.modal h2{font-size:24px}.modal p{margin-bottom:10px}.primary{padding:11px}.ghost{padding:9px}.hint{margin-top:10px!important;padding-top:8px}}
+</style>
+</head>
+<body>
+<div class="shell">
+<header class="top"><div class="brand"><span class="brand-mark" aria-hidden="true"></span>bubble bounce<span style="color:#8bf6ca">.</span></div></header>
+<main class="layout"><section class="game-card" aria-label="Bubble Bounce game">
+<div class="hud"><div class="stats"><div><div class="label">SCORE</div><div class="value mint" id="score">0000</div></div><div><div class="label">BANK</div><div class="value coin" id="coins">0</div></div><div><div class="label">LIVES</div><div class="value" style="color:#f5a4bc" id="lives">3</div></div></div>
+<div class="hud-controls"><button class="icon-btn" id="pause" aria-label="Pause game" disabled><svg viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></svg></button><button class="icon-btn" id="menuBtn" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div></div>
+<div class="stage" id="stage"><div class="bg-layer" id="bgA"></div><div class="bg-layer" id="bgB"></div><div class="veil" id="veil"></div><canvas id="game" aria-label="Drag your finger anywhere to move the paddle. Arrow keys also work."></canvas>
+<div class="overlay" id="overlay"><div class="modal"><div class="orb" id="modalIcon">✧</div><div class="eyebrow" id="modalEyebrow">YOUR NEXT LITTLE OBSESSION</div><h2 id="modalTitle">Ready to bounce?</h2><p id="modalText">Slide the paddle. Catch the ball.<br>Turn every bubble into a little victory.</p><button class="primary revive" id="reviveBtn" hidden><i class="coin-dot"></i><span id="reviveTxt"></span></button><button class="primary" id="play">Let's play &nbsp; →</button><button class="ghost" id="installButton">↓ &nbsp; Install App</button><p class="hint" id="modalHint">DRAG ANYWHERE TO MOVE · TAP TO LAUNCH</p></div><canvas id="confetti"></canvas></div></div>
+<div class="game-foot"><span id="status">Made for your fingertips</span><span class="heart" aria-hidden="true">● ● ●</span></div>
+</section></main></div>
+<div class="toast" id="toast" role="status" hidden></div>
+<div class="dialog" id="menuDialog" role="dialog" aria-modal="true" aria-labelledby="menuTitle" hidden><div class="dialog-box menu-box"><button class="menu-x" id="menuX" type="button" aria-label="Close menu"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button><div class="eyebrow">SETTINGS</div><h2 id="menuTitle">Menu</h2>
+<div class="sheet-sec"><div class="sheet-h theme-h"><span>THEME</span><span class="menu-bank"><i class="coin-dot"></i><b id="menuCoins">0</b></span></div><div class="themes" id="themeList"></div></div>
+<div class="sheet-sec"><div class="sheet-h">SOUND</div><div class="row"><span id="soundLabel">Sound on</span><button class="switch" id="soundSwitch" type="button" role="switch" aria-checked="true" aria-label="Sound"></button></div></div>
+<div class="sheet-sec"><button class="important" id="importantBtn" type="button"><span class="imp-h">⚠️ IMPORTANT</span><span class="imp-t" dir="rtl" lang="ur">کیش کلیئر کرنے پر سکے غائب ہو جائیں گے، پھر رونا مت 🤣</span></button></div>
+<button class="primary" id="closeMenu" type="button">Back to game</button></div></div>
+<div class="dialog" id="installHelp" role="dialog" aria-modal="true" aria-labelledby="helpTitle" hidden><div class="dialog-box"><div class="eyebrow">TAKE THE FUN WITH YOU</div><h2 id="helpTitle">Install Bubble Bounce</h2><p id="helpText"></p><p>Once installed, open the game from your home screen to play in full screen, even offline after the first successful load.</p><button class="primary" id="closeHelp">Got it</button></div></div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),canvas=$('game'),stage=$('stage');
+function syncFS(){const fs=!!document.fullscreenElement||window.innerHeight>=screen.height-2||matchMedia('(display-mode: fullscreen)').matches;document.documentElement.classList.toggle('fs',fs)}
+syncFS();addEventListener('resize',syncFS);document.addEventListener('fullscreenchange',syncFS);
+const ctx=canvas.getContext('2d');   // NOTE: no {desynchronized:true} - on many Android phones it paints the transparent canvas BLACK over the background
+
+/* ---------- World: fixed logical width, so objects are always big enough to see and touch ---------- */
+const VW=360;                       // logical width (px). Height follows the screen, capped below.
+const MAX_RATIO=2.6;               // never taller than this (height/width) -> no "cricket ground"
+const PAD_BOTTOM=104;               // paddle height above the bottom edge (raised so it sits on the stand in the artwork)
+const TOP_PAD=3;                    // gap above the first bubble row
+const BR=12;                        // bubble radius (12 bubbles per row)
+const DEFAULT_COLORS=['#2f7cf6','#1fbf6b','#ec3b52','#f5a60b','#8b5cf6'];
+let COLORS=DEFAULT_COLORS;
+
+let W=VW,H=600,scale=1,dpr=1,state='menu',score=0,level=1,lives=3,best=0,combo=0,coins=0,unlocked=[];
+let balls=[],particles=[],rings=[],floats=[],keys={},lastTime=0,acc=0,shake=0,soundOn=true,audio=null;
+let lowFx=false,sprites=[],baseSpeed=500,dprCap=1.5,spritesReady=false,bubbleLayer=null;
+const paddle={x:VW/2,target:VW/2,y:540,w:92,h:14};
+const ball={x:VW/2,y:520,vx:0,vy:0,r:8,trail:[]};
+try{best=Number(localStorage.getItem('bb-best'))||0;soundOn=localStorage.getItem('bb-sound')!=='false'}catch(e){}
+try{coins=Math.max(0,Number(localStorage.getItem('bb-coins'))||0);unlocked=JSON.parse(localStorage.getItem('bb-unlocked')||'[]');if(!Array.isArray(unlocked))unlocked=[]}catch(e){unlocked=[]}
+
+/* ---------- UI helpers ---------- */
+function toast(msg){const t=$('toast');t.textContent=msg;t.hidden=false;clearTimeout(toast.timer);toast.timer=setTimeout(()=>t.hidden=true,2600)}
+function vibrate(ms){try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}}
+function beep(freq=600,duration=.08,type='sine',volume=.04){if(!soundOn)return;try{audio=audio||new(window.AudioContext||window.webkitAudioContext)();if(audio.state==='suspended')audio.resume();const o=audio.createOscillator(),g=audio.createGain(),n=audio.currentTime;o.type=type;o.frequency.setValueAtTime(freq,n);o.frequency.exponentialRampToValueAtTime(freq*.65,n+duration);g.gain.setValueAtTime(volume,n);g.gain.exponentialRampToValueAtTime(.001,n+duration);o.connect(g);g.connect(audio.destination);o.start();o.stop(n+duration)}catch(e){}}
+/* ---- MP3 sound effects: drop files into the sounds/ folder. Missing file -> built-in beep fallback. ---- */
+const SOUND_FILES={pop:'sounds/pop.mp3',paddle:'sounds/paddle.mp3',wall:'sounds/wall.mp3',lose:'sounds/lose.mp3',win:'sounds/win.mp3',gameover:'sounds/gameover.mp3',launch:'sounds/launch.mp3'};
+const FALLBACK={pop:[700,.07],paddle:[420,.055],wall:[240,.03],lose:[140,.22,'triangle',.08],win:[850,.25],gameover:[110,.4,'triangle',.08],launch:[420,.1]};
+const buffers={};let soundsLoading=false;
+function getAudio(){try{audio=audio||new(window.AudioContext||window.webkitAudioContext)();if(audio.state==='suspended'&&audio.state!=='running')audio.resume()}catch(e){}return audio}
+function loadSounds(){   // called from a user tap (needed on iOS); safe to call many times
+  if(soundsLoading||!getAudio())return;soundsLoading=true;
+  for(const k in SOUND_FILES)fetch(SOUND_FILES[k]).then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(b=>new Promise((ok,no)=>audio.decodeAudioData(b,ok,no))).then(buf=>buffers[k]=buf).catch(()=>{});
+}
+const SFX_GAP={pop:45,wall:60,paddle:60,launch:0,win:0,lose:0,gameover:0},sfxLast={};let sfxActive=0,master=null;
+function sfx(name,rate=1,vol=1){
+  if(!soundOn)return;
+  const now=performance.now(),gap=SFX_GAP[name]||0;
+  if(gap&&now-(sfxLast[name]||0)<gap)return;sfxLast[name]=now;      // many hits in a row = one sound, not 20 stacked ones
+  const buf=buffers[name];
+  if(!buf){const f=FALLBACK[name];if(f&&sfxActive<5){sfxActive++;setTimeout(()=>sfxActive--,f[1]*1000);beep(f[0]*rate,f[1],f[2],f[3])}return}
+  if(sfxActive>=6&&gap)return;                                       // hard cap on simultaneous sounds
+  try{const a=getAudio();if(!a)return;if(!master){master=a.createGain();master.connect(a.destination)}
+    const src=a.createBufferSource(),g=a.createGain();src.buffer=buf;src.playbackRate.value=rate;g.gain.value=vol;src.connect(g);g.connect(master);
+    sfxActive++;src.onended=()=>{sfxActive--;try{src.disconnect();g.disconnect()}catch(e){}};src.start()}catch(e){}
+}
+function syncSoundUI(){$('soundSwitch').setAttribute('aria-checked',soundOn);$('soundLabel').textContent=soundOn?'Sound on':'Sound off'}
+function setSound(v){soundOn=v;syncSoundUI();try{localStorage.setItem('bb-sound',soundOn)}catch(e){}if(soundOn){loadSounds();sfx('launch')}}
+syncSoundUI();$('soundSwitch').onclick=()=>setSound(!soundOn);
+const hudEl={score:$('score'),coins:$('coins'),menuCoins:$('menuCoins'),lives:$('lives'),heart:document.querySelector('.heart')},hudLast={score:-1,coins:-1,lives:-1};
+const coinImg=new Image();coinImg.src='coin.webp';
+let hudDirty=false;
+function fmt(n){      // 9999 stays 9999, then 12.5K, 3.4M, 1.2B, 5T ...
+  if(n<1e4)return String(n);
+  const u=[[1e12,'T'],[1e9,'B'],[1e6,'M'],[1e3,'K']];
+  for(const[v,l]of u)if(n>=v){const x=Math.floor(n/v*10)/10;return(x%1?x.toFixed(1):x)+l}
+  return String(n);
+}
+function saveBest(){try{localStorage.setItem('bb-best',best);localStorage.setItem('bb-coins',coins)}catch(e){}}      // disk write: only at calm moments, never mid-rally
+function updateHUD(){
+  if(score!==hudLast.score){hudLast.score=score;hudEl.score.textContent=String(score).padStart(4,'0')}
+  if(coins!==hudLast.coins){hudLast.coins=coins;hudEl.coins.textContent=fmt(coins);hudEl.menuCoins.textContent=fmt(coins)}
+  if(lives!==hudLast.lives){hudLast.lives=lives;hudEl.lives.textContent=lives;hudEl.heart.textContent=Array.from({length:3},(_,i)=>i<lives?'●':'○').join(' ')}
+  if(score>best)best=score;
+}
+updateHUD(); // show the saved coin balance as soon as the game opens
+
+/* ---------- Pre-rendered sprites & background (big speed win: no per-frame gradients/dots) ---------- */
+function shade(hex,t){const n=parseInt(hex.slice(1),16);let r=n>>16,g=(n>>8)&255,b=n&255;const m=t<0?0:255,k=Math.abs(t);r=Math.round(r+(m-r)*k);g=Math.round(g+(m-g)*k);b=Math.round(b+(m-b)*k);return 'rgb('+r+','+g+','+b+')'}
+/* ---------- THEMES: backgrounds/ + pieces/ folders, switched by score (see themes.json) ---------- */
+const DEFAULT_THEMES=[{name:'Forest Lake',minScore:0,background:'backgrounds/forest.webp',piece:'pieces/crystal.webp',tint:true,veil:.5,colors:DEFAULT_COLORS}];
+let THEMES=DEFAULT_THEMES,themeIdx=0,pendingTheme=0,curBgImg=null,curPieces=[{img:null,shape:'circle',tint:true}],themeMode='';   // name of the world the player picked
+try{themeMode=localStorage.getItem('bb-theme')||''}catch(e){}
+const FADE_MS=900,imgCache={};
+function loadImg(src){if(!src)return Promise.resolve(null);return imgCache[src]||(imgCache[src]=new Promise(res=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>res(null);i.src=src}))}
+async function loadThemes(){
+  try{const r=await fetch('themes.json',{cache:'no-cache'});if(r.ok){const t=await r.json();if(Array.isArray(t)&&t.length){THEMES=t.filter(x=>x&&x.name).sort((a,b)=>(typeof a.minScore==='number'?a.minScore:1e9)-(typeof b.minScore==='number'?b.minScore:1e9));THEMES[0].minScore=0}}}catch(e){}
+  if(!THEMES.length)THEMES=DEFAULT_THEMES;
+  unlocked=unlocked.filter(n=>THEMES.some(t=>t.name===n));if(!THEMES.some(t=>t.name===themeMode))themeMode=THEMES[0].name;
+}
+const SHAPES=['circle','square','diamond','star','hexagon','heart'];
+function normPieces(T){          // theme.pieces = list of {image, shape, tint}; old style theme.piece + theme.tint still works
+  let list=Array.isArray(T.pieces)&&T.pieces.length?T.pieces:[{image:T.piece,tint:T.tint}];
+  return list.map(p=>{if(typeof p==='string')p={image:p};p=p||{};return{image:p.image||null,shape:SHAPES.includes(p.shape)?p.shape:'circle',tint:p.tint!==false}});
+}
+function shapePath(x,shape,cx,cy,R){
+  x.beginPath();
+  if(shape==='square'){const h=R*.86,r=3.2;x.roundRect?x.roundRect(cx-h,cy-h,h*2,h*2,r):x.rect(cx-h,cy-h,h*2,h*2)}
+  else if(shape==='diamond'){const h=R*1.12;x.moveTo(cx,cy-h);x.lineTo(cx+h,cy);x.lineTo(cx,cy+h);x.lineTo(cx-h,cy);x.closePath()}
+  else if(shape==='star'){const o=R*1.12,n=R*.5;for(let k=0;k<10;k++){const a=-Math.PI/2+k*Math.PI/5,r=k%2?n:o;x[k?'lineTo':'moveTo'](cx+Math.cos(a)*r,cy+Math.sin(a)*r)}x.closePath()}
+  else if(shape==='hexagon'){for(let k=0;k<6;k++){const a=Math.PI/6+k*Math.PI/3;x[k?'lineTo':'moveTo'](cx+Math.cos(a)*R*1.04,cy+Math.sin(a)*R*1.04)}x.closePath()}
+  else if(shape==='heart'){const t=R*1.05,top=cy-t*.2;x.moveTo(cx,cy+t*.95);x.bezierCurveTo(cx-t*1.35,cy+t*.1,cx-t*.9,top-t*.95,cx,top-t*.2);x.bezierCurveTo(cx+t*.9,top-t*.95,cx+t*1.35,cy+t*.1,cx,cy+t*.95);x.closePath()}
+  else x.arc(cx,cy,R,0,Math.PI*2);
+}
+function pieceIndex(b){      // which piece a bubble uses: theme "mix" = row | column | checker | random
+  const n=curPieces.length;if(n<2)return 0;const m=(THEMES[themeIdx]||{}).mix||'row';
+  return m==='random'?b.rnd%n:m==='column'?b.col%n:m==='checker'?(b.row+b.col)%n:b.row%n;
+}
+function assignPieces(){for(const b of balls)b.pi=pieceIndex(b)}
+async function setTheme(i,fade=true){
+  const T=THEMES[i];if(!T)return false;pendingTheme=i;
+  const specs=normPieces(T);
+  const [b,...imgs]=await Promise.all([loadImg(T.background),...specs.map(p=>loadImg(p.image))]);
+  if(pendingTheme!==i)return false;                       // a newer request replaced this one
+  themeIdx=i;COLORS=Array.isArray(T.colors)&&T.colors.length?T.colors:DEFAULT_COLORS;curBgImg=b;curPieces=specs.map((p,k)=>({...p,img:imgs[k]}));assignPieces();
+  applyBg(b,T,fade);if(spritesReady){buildSprites();rebuildBubbleLayer()}
+  const n=THEMES[i+1];if(n){loadImg(n.background);normPieces(n).forEach(p=>loadImg(p.image))}   // preload the next world
+  return true;
+}
+function isUnlocked(i){return i===0||unlocked.includes(THEMES[i].name)}
+function costOf(i){const c=THEMES[i].cost;return typeof c==='number'?c:500*i}      // first world free, then 500, 1000, 1500 ...
+function modeIndex(){const i=THEMES.findIndex(t=>t.name===themeMode);return i>=0&&isUnlocked(i)?i:0}
+function persistWallet(){try{localStorage.setItem('bb-coins',coins);localStorage.setItem('bb-unlocked',JSON.stringify(unlocked))}catch(e){}}
+function chooseTheme(i){if(!isUnlocked(i))return;themeMode=THEMES[i].name;try{localStorage.setItem('bb-theme',themeMode)}catch(e){}renderThemeList();setTheme(i)}
+function buyTheme(i){
+  const c=costOf(i);if(coins<c){toast('Need '+fmt(c-coins)+' more coins');return}
+  coins-=c;unlocked.push(THEMES[i].name);persistWallet();updateHUD();sfx('win');toast('Unlocked: '+THEMES[i].name+' ✨');chooseTheme(i);
+}
+let armed=-1,armTimer=0;
+function renderThemeList(){
+  const box=$('themeList');box.innerHTML='';
+  THEMES.forEach((th,i)=>{
+    const open=isUnlocked(i),b=document.createElement('button');b.type='button';
+    b.className='theme-card'+(open&&themeMode===th.name?' sel':'')+(open?'':' locked'+(armed===i?' armed':''));
+    const t=document.createElement('span');t.className='thumb';if(th.background)t.style.backgroundImage='url("'+encodeURI(th.background)+'")';
+    const n=document.createElement('span');n.className='nm';n.textContent=th.name;const sm=document.createElement('small');
+    if(open)sm.textContent=i===0?'free':'unlocked';else{sm.className='price';sm.textContent=armed===i?'Tap again to buy':fmt(costOf(i))+' coins'}
+    n.appendChild(sm);b.append(t,n);
+    if(!open){const lk=document.createElement('span');lk.className='lock';lk.textContent='🔒';b.appendChild(lk)}
+    if(th.label){const bd=document.createElement('span');bd.className='badge';bd.textContent=th.label;if(th.labelColor)bd.style.setProperty('--bc',th.labelColor);b.appendChild(bd)}
+    b.onclick=()=>{
+      if(open){chooseTheme(i);return}
+      if(armed===i){armed=-1;clearTimeout(armTimer);buyTheme(i);renderThemeList()}                  // second tap = buy
+      else{armed=i;clearTimeout(armTimer);armTimer=setTimeout(()=>{armed=-1;renderThemeList()},3000);renderThemeList()}
+    };
+    box.appendChild(b);
+  });
+  $('menuCoins').textContent=fmt(coins);
+}
+
+/* ---------- Pre-rendered sprites & background (big speed win: no per-frame gradients) ---------- */
+function shade(hex,t){const n=parseInt(hex.slice(1),16);let r=n>>16,g=(n>>8)&255,b=n&255;const m=t<0?0:255,k=Math.abs(t);r=Math.round(r+(m-r)*k);g=Math.round(g+(m-g)*k);b=Math.round(b+(m-b)*k);return 'rgb('+r+','+g+','+b+')'}
+function buildSprites(){
+  const ss=dpr*scale,size=BR*2+4;
+  sprites=curPieces.map(pc=>COLORS.map(c=>{
+    const s=document.createElement('canvas');s.width=s.height=Math.ceil(size*ss);
+    const x=s.getContext('2d');x.scale(ss,ss);
+    const d=BR*2+2,o=(size-d)/2,cx=size/2,cy=size/2,R=d/2-.4,sh=pc.shape,img=pc.img;
+    if(img&&!pc.tint){x.drawImage(img,o,o,d,d);return s}              // ready-made picture (any shape, own colours): drawn as it is
+    const g=x.createRadialGradient(cx-R*.35,cy-R*.4,R*.05,cx,cy,R*1.1);   // solid deep-colour piece in the chosen shape
+    g.addColorStop(0,shade(c,.22));g.addColorStop(.55,c);g.addColorStop(1,shade(c,-.45));
+    x.fillStyle=g;shapePath(x,sh,cx,cy,R);x.fill();
+    x.save();shapePath(x,sh,cx,cy,R);x.clip();
+    if(img){x.globalAlpha=.3;x.drawImage(img,o,o,d,d);x.globalAlpha=1}   // glass texture from the piece image
+    x.fillStyle='rgba(255,255,255,.85)';x.beginPath();x.ellipse(cx-R*.36,cy-R*.46,R*.3,R*.15,-.7,0,Math.PI*2);x.fill();
+    x.fillStyle='rgba(255,255,255,.4)';x.beginPath();x.ellipse(cx+R*.4,cy+R*.5,R*.16,R*.07,-.7,0,Math.PI*2);x.fill();
+    x.restore();
+    x.strokeStyle=shade(c,-.5);x.lineWidth=.9;shapePath(x,sh,cx,cy,R-.3);x.stroke();
+    x.strokeStyle='rgba(255,255,255,.38)';x.lineWidth=1;shapePath(x,sh,cx,cy,R-1.8);x.stroke();   // inner glass rim
+    return s;
+  }));
+}
+function rebuildBubbleLayer(){
+  if(!canvas.width||!canvas.height)return;
+  if(!bubbleLayer)bubbleLayer=document.createElement('canvas');
+  bubbleLayer.width=canvas.width;bubbleLayer.height=canvas.height;
+  const layerCtx=bubbleLayer.getContext('2d');
+  if(!layerCtx)return;
+  layerCtx.setTransform(dpr*scale,0,0,dpr*scale,0,0);
+  const sz=BR*2+4;
+  for(const b of balls){
+    if(!b.alive||!sprites.length)continue;
+    const sp=sprites[b.pi%sprites.length];
+    if(sp&&sp.length)layerCtx.drawImage(sp[b.ci%sp.length],b.x-BR-2,b.y-BR-2,sz,sz);
+  }
+}
+let bgFlip=0;
+function applyBg(img,T,fade){      // background = plain DOM layers: the browser/GPU composites them, canvas only draws bubbles
+  const L=[$('bgA'),$('bgB')],n=L[bgFlip^=1],o=L[bgFlip^1],v=typeof T.veil==='number'?T.veil:.5;
+  n.style.transition='none';n.style.opacity=0;n.style.zIndex=0;o.style.zIndex=0;n.style.zIndex=1;
+  n.style.backgroundImage=img?'url("'+img.src+'")':'none';
+  void n.offsetWidth;
+  if(fade){n.style.transition='opacity '+FADE_MS+'ms ease';n.style.opacity=1;setTimeout(()=>{if(L[bgFlip]===n)o.style.opacity=0},FADE_MS+60)}
+  else{n.style.opacity=1;o.style.opacity=0}
+  $('veil').style.background=v>0?'linear-gradient(180deg,rgba(8,12,28,'+v+'),rgba(8,12,28,'+v*.58+') 55%,rgba(8,12,28,'+v*.15+'))':'none';   // dark veil so bubbles stay readable
+}
+
+/* ---------- Level setup ---------- */
+function makeBubbles(){
+  balls=[];const cols=12,gap=(W-16)/cols,rowGap=4.5,pitch=BR*2+rowGap;
+  const maxRows=Math.max(3,Math.floor((H*.46-TOP_PAD+4)/pitch));
+  const rows=Math.min(6+Math.floor((level-1)/2),10,maxRows);
+  for(let row=0;row<rows;row++)for(let col=0;col<cols;col++)
+    balls.push({x:8+gap*(col+.5),y:TOP_PAD+BR+row*pitch,r:BR,ci:row,row,col,rnd:(Math.random()*1000)|0,pi:0,alive:true});
+  alive=balls.length;assignPieces();calcLowY();rebuildBubbleLayer();
+}
+let alive=0,lowY=0,revives=0;
+const REVIVE_COSTS=[500,1000,1500,2000];      // 1st life 500, 2nd 1000, 3rd 1500, 4th and after 2000
+function reviveCost(){return REVIVE_COSTS[Math.min(revives,REVIVE_COSTS.length-1)]}
+function calcLowY(){lowY=0;for(const b of balls)if(b.y>lowY)lowY=b.y}
+function levelSpeed(){return H*.82}   // one steady speed at every level
+function resetBall(){ball.x=paddle.x;ball.y=paddle.y-ball.r-3;ball.vx=ball.vy=0;ball.trail.length=0}
+
+function resize(){
+  const r=stage.getBoundingClientRect();if(!r.width||!r.height)return;
+  const cssW=r.width,cssH=Math.min(r.height,cssW*MAX_RATIO),oldH=H;
+  dpr=Math.min(window.devicePixelRatio||1,dprCap);
+  canvas.style.width=cssW+'px';canvas.style.height=cssH+'px';
+  canvas.width=Math.round(cssW*dpr);canvas.height=Math.round(cssH*dpr);
+  scale=cssW/VW;H=cssH/scale;
+  ctx.setTransform(dpr*scale,0,0,dpr*scale,0,0);
+  paddle.y=H-PAD_BOTTOM;
+  if(!balls.length)makeBubbles();
+  if(state==='playing')ball.y+=H-oldH;else resetBall();
+  buildSprites();spritesReady=true;rebuildBubbleLayer();
+}
+new ResizeObserver(resize).observe(stage);resize();
+loadThemes().then(()=>{renderThemeList();setTheme(modeIndex(),false)});
+
+function overlay(title,text,button,tag='TAKE A BREATH',icon='✧',hint='DRAG ANYWHERE TO MOVE · TAP TO LAUNCH',showInstall=false){
+  $('modalTitle').textContent=title;$('modalText').textContent=text;$('play').textContent=button;$('modalEyebrow').textContent=tag;$('modalIcon').textContent=icon;$('modalHint').textContent=hint;
+  $('reviveBtn').hidden=true;$('overlay').dataset.kind=state;if(state==='level')setTimeout(confettiStart,30);$('overlay').hidden=false;$('pause').disabled=true;installVisibility(showInstall)
+}
+function startGame(){revives=0;score=0;level=1;lives=3;particles=[];rings=[];floats=[];combo=0;paddle.x=paddle.target=W/2;makeBubbles();resetBall();updateHUD();ready()}
+function ready(){state='ready';$('overlay').hidden=true;$('pause').disabled=false;$('status').textContent='Tap the play area to launch';resetBall()}
+function setSpeed(s){const v=Math.hypot(ball.vx,ball.vy)||1;ball.vx*=s/v;ball.vy*=s/v}
+function keepSteep(){            // avoid nearly-horizontal, boring rallies
+  const s=Math.hypot(ball.vx,ball.vy),min=s*.34;
+  if(Math.abs(ball.vy)<min){ball.vy=(ball.vy<0?-1:1)*min;ball.vx=(ball.vx<0?-1:1)*Math.sqrt(s*s-min*min)}
+}
+/* ---- win celebration: colourful paper confetti (only runs while the 'level complete' card is visible) ---- */
+const cfc=$('confetti'),cfx=cfc.getContext('2d'),CF_COLORS=['#ff5d73','#ffb020','#2ee6a6','#38b6ff','#a77bff','#ffe14d','#ff7ad9'];
+let cf=[],cfRun=false,cfT=0,cfW=0,cfH=0;
+function cfMake(burst){return{x:burst?cfW/2:Math.random()*cfW,y:burst?cfH*.45:-12-Math.random()*cfH*.6,vx:burst?(Math.random()-.5)*560:0,vy:burst?-220-Math.random()*400:70+Math.random()*110,burst,rot:Math.random()*6.28,vr:(Math.random()-.5)*10,w:5+Math.random()*5,h:8+Math.random()*7,c:CF_COLORS[(Math.random()*CF_COLORS.length)|0],ph:Math.random()*6.28,round:Math.random()<.25}}
+function confettiStart(){
+  const o=$('overlay');if(o.hidden||o.dataset.kind!=='level')return;
+  const r=o.getBoundingClientRect(),d=Math.min(window.devicePixelRatio||1,2);cfW=r.width;cfH=r.height;
+  cfc.width=Math.round(cfW*d);cfc.height=Math.round(cfH*d);cfx.setTransform(d,0,0,d,0,0);
+  cf=[];for(let i=0;i<70;i++)cf.push(cfMake(true));for(let i=0;i<46;i++)cf.push(cfMake(false));
+  if(!cfRun){cfRun=true;cfT=performance.now();requestAnimationFrame(confettiLoop)}
+}
+function confettiLoop(t){
+  const o=$('overlay');if(o.hidden||o.dataset.kind!=='level'){cfRun=false;cfx.clearRect(0,0,cfW,cfH);return}
+  const dt=Math.min((t-cfT)/1000,.05);cfT=t;cfx.clearRect(0,0,cfW,cfH);
+  for(let i=0;i<cf.length;i++){
+    let p=cf[i];
+    if(p.burst){p.vy+=520*dt;p.vx*=1-1.8*dt;p.vy*=1-.6*dt;if(p.vy>0&&p.y>cfH+20){p=cf[i]=cfMake(false);p.y=-12}}
+    else{p.ph+=dt*2.2;p.vx=Math.sin(p.ph)*40;if(p.y>cfH+20){p.y=-12;p.x=Math.random()*cfW}}
+    p.x+=p.vx*dt;p.y+=p.vy*dt;p.rot+=p.vr*dt;
+    cfx.save();cfx.translate(p.x,p.y);cfx.rotate(p.rot);cfx.fillStyle=p.c;
+    const f=.3+.7*Math.abs(Math.cos(p.rot*1.7));             // flutter: paper turning over
+    if(p.round){cfx.beginPath();cfx.arc(0,0,p.w*.45,0,6.283);cfx.fill()}else cfx.fillRect(-p.w/2,-p.h*f/2,p.w,p.h*f);
+    cfx.restore();
+  }
+  requestAnimationFrame(confettiLoop);
+}
+function launch(){if(state!=='ready')return;state='playing';baseSpeed=levelSpeed();ball.vx=baseSpeed*.3*(Math.random()<.5?-1:1);ball.vy=-Math.sqrt(baseSpeed*baseSpeed-ball.vx*ball.vx);$('status').textContent='Find your flow. Keep it alive.'}
+function pauseGame(){saveBest();if(state!=='playing'&&state!=='ready')return;pauseGame.previous=state;state='paused';overlay('A little breather.','Your next great bounce can wait.','Resume play →','PAUSED','Ⅱ','TAP RESUME TO CONTINUE')}
+function resume(){needDraw=true;state=pauseGame.previous||'ready';$('overlay').hidden=true;$('pause').disabled=false;lastTime=0;acc=0}
+$('pause').onclick=pauseGame;
+function openMenu(){if(state==='playing'||state==='ready')pauseGame();syncSoundUI();renderThemeList();$('menuDialog').hidden=false;$('closeMenu').focus()}
+function closeMenu(){$('menuDialog').hidden=true}
+$('menuBtn').onclick=openMenu;$('closeMenu').onclick=closeMenu;$('menuX').onclick=closeMenu;
+$('importantBtn').onclick=e=>{const b=e.currentTarget;b.classList.remove('wiggle');void b.offsetWidth;b.classList.add('wiggle')};$('menuDialog').onclick=e=>{if(e.target===$('menuDialog'))closeMenu()};
+window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('menuDialog').hidden)closeMenu()});
+$('play').onclick=()=>{if(soundOn)loadSounds();sfx('launch');if(state==='paused')resume();else if(state==='level'){level++;makeBubbles();updateHUD();ready()}else startGame()};
+
+function burst(x,y,color){if(lowFx)return;if(particles.length<60)for(let i=0;i<6;i++){const a=Math.random()*Math.PI*2,s=40+Math.random()*150;particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.3+Math.random()*.25,r:1.2+Math.random()*2.4,color})}if(rings.length<6)rings.push({x,y,r:8,life:.28,color})}
+function loseLife(){lives--;combo=0;shake=6;sfx(lives<=0?'gameover':'lose');vibrate(40);burst(ball.x,Math.min(ball.y,H-8),'#f5a4bc');updateHUD();
+  if(lives<=0){saveBest();state='over';overlay('One more bounce?','You scored '+score+' points and reached level '+level+'.','Play again →','NICE RUN','↗','YOUR PERSONAL BEST: '+best);showRevive()}
+  else{ready();toast(lives+' '+(lives===1?'life':'lives')+' left. You’ve got this!')}}
+function showRevive(){
+  const c=reviveCost(),b=$('reviveBtn'),ok=coins>=c;
+  $('reviveTxt').textContent='Get 1 life · '+fmt(c)+(ok?'':'  (need '+fmt(c-coins)+' more)');
+  b.disabled=!ok;b.hidden=false;
+}
+function revive(){
+  if(state!=='over')return;const c=reviveCost();if(coins<c)return;
+  coins-=c;revives++;lives=1;persistWallet();updateHUD();sfx('win');
+  ready();toast('Extra life! '+fmt(c)+' coins spent');
+}
+$('reviveBtn').onclick=revive;
+function finishLevel(){saveBest();state='level';sfx('win');vibrate(25);overlay('A clean sweep.','Every bubble, gone. A fresh sky and a faster ball are waiting.','Next level →','LEVEL '+level+' COMPLETE','✦','ROUND SCORE: '+score)}
+
+/* ---------- Simulation ---------- */
+const clampT=()=>{paddle.target=Math.max(paddle.w/2+3,Math.min(W-paddle.w/2-3,paddle.target))};
+function update(dt){
+  if(keys.ArrowLeft||keys.a)paddle.target-=W*1.6*dt;if(keys.ArrowRight||keys.d)paddle.target+=W*1.6*dt;
+  clampT();paddle.x+=(paddle.target-paddle.x)*Math.min(1,dt*55);   // near-instant follow: no laggy feel
+  if(state==='ready')resetBall();
+  if(state==='playing'){
+    const prevY=ball.y;ball.x+=ball.vx*dt;ball.y+=ball.vy*dt;
+    if(ball.x<ball.r+3){ball.x=ball.r+3;ball.vx=Math.abs(ball.vx);keepSteep();sfx('wall')}
+    if(ball.x>W-ball.r-3){ball.x=W-ball.r-3;ball.vx=-Math.abs(ball.vx);keepSteep();sfx('wall')}
+    if(ball.y<ball.r+1){ball.y=ball.r+1;ball.vy=Math.abs(ball.vy);keepSteep()}
+    // paddle (forgiving: +6px each side)
+    const half=paddle.w/2+6;
+    if(ball.vy>0&&ball.y+ball.r>=paddle.y&&prevY+ball.r<=paddle.y+paddle.h&&ball.x>=paddle.x-half&&ball.x<=paddle.x+half){
+      const off=Math.max(-1,Math.min(1,(ball.x-paddle.x)/half)),ang=off*1.08,sp=baseSpeed;
+      ball.vx=Math.sin(ang)*sp;ball.vy=-Math.cos(ang)*sp;setSpeed(baseSpeed);ball.y=paddle.y-ball.r-.1;combo=0;sfx('paddle',1+Math.abs(off)*.25)}
+    if(ball.y<lowY+BR+ball.r+2)for(let bi=0;bi<balls.length;bi++){      // only test bubbles while the ball is up in the field
+      const b=balls[bi];
+      const dx=ball.x-b.x,dy=ball.y-b.y,d2=dx*dx+dy*dy,rr=ball.r+b.r;
+      if(d2<rr*rr){
+        balls[bi]=balls[balls.length-1];balls.pop();alive--;calcLowY();rebuildBubbleLayer();const dist=Math.sqrt(d2),nx=dist?dx/dist:0,ny=dist?dy/dist:1,dot=ball.vx*nx+ball.vy*ny;
+        if(dot<0){ball.vx-=2*dot*nx;ball.vy-=2*dot*ny;setSpeed(baseSpeed);keepSteep()}
+        ball.x=b.x+nx*(rr+.2);ball.y=b.y+ny*(rr+.2);
+        score+=10;combo++;const gain=5*(1<<Math.min(combo-1,5));coins+=gain;persistWallet();      // save each coin award immediately
+        if(floats.length>6)floats.shift();floats.push({x:b.x,y:b.y,n:gain,life:.9});
+        burst(b.x,b.y,COLORS[b.ci%COLORS.length]);sfx('pop',1+Math.min(combo,14)*.05);hudDirty=true;
+        if(alive<=0)finishLevel();
+        break;
+      }
+    }
+    ball.trail.unshift(ball.x,ball.y);if(ball.trail.length>10)ball.trail.length=10;
+    if(ball.y-ball.r>H+10)loseLife();
+  }
+  for(const p of particles){p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=120*dt}
+  {let w=0;for(let i=0;i<particles.length;i++){const p=particles[i];if(p.life>0)particles[w++]=p}particles.length=w}
+  {let w=0;for(let i=0;i<rings.length;i++){const r=rings[i];r.life-=dt;r.r+=100*dt;if(r.life>0)rings[w++]=r}rings.length=w}
+  {let w=0;for(let i=0;i<floats.length;i++){const f=floats[i];f.life-=dt;f.y-=46*dt;if(f.life>0)floats[w++]=f}floats.length=w}
+  shake=Math.max(0,shake-dt*28);
+}
+
+/* ---------- Render ---------- */
+function rr(x,y,w,h,r){ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x,y,w,h,r);else{ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}}
+let paddleGrad=null;
+function draw(){
+  ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,canvas.width,canvas.height);ctx.restore();
+  ctx.save();if(shake)ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
+  if(bubbleLayer)ctx.drawImage(bubbleLayer,0,0,W,H);
+  for(const r of rings){ctx.globalAlpha=r.life/.28;ctx.strokeStyle=r.color;ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(r.x,r.y,r.r,0,6.2832);ctx.stroke()}
+  for(const p of particles){ctx.globalAlpha=Math.min(1,p.life/.25);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,6.2832);ctx.fill()}
+  ctx.globalAlpha=1;
+  if(floats.length){ctx.textAlign='center';ctx.lineJoin='round';ctx.lineWidth=3;ctx.strokeStyle='rgba(60,35,0,.75)';const hasC=coinImg.complete&&coinImg.naturalWidth;
+    for(const f of floats){const lv=Math.log2(f.n/5),sz2=14+lv*2,tx='+'+f.n,tw=tx.length*(7+lv*1.3),off=hasC?(sz2+3)/2:0;
+      ctx.globalAlpha=Math.min(1,f.life/.35);ctx.font='800 '+((12+lv*2.2)|0)+'px system-ui,sans-serif';
+      ctx.strokeText(tx,f.x+off,f.y);ctx.fillStyle=f.n>5?'#ffe27a':'#fff4c2';ctx.fillText(tx,f.x+off,f.y);
+      if(hasC)ctx.drawImage(coinImg,f.x+off-tw/2-sz2-3,f.y-sz2*.82,sz2,sz2)}
+    ctx.globalAlpha=1}
+  const n=ball.trail.length/2;
+  if(!lowFx)for(let i=n-1;i>0;i--){ctx.fillStyle='rgba(204,192,255,'+(.25*(1-i/n))+')';ctx.beginPath();ctx.arc(ball.trail[i*2],ball.trail[i*2+1],ball.r*(1-i/(n+1)),0,6.2832);ctx.fill()}
+  ctx.fillStyle='#f7f2ff';ctx.beginPath();ctx.arc(ball.x,ball.y,ball.r,0,6.2832);ctx.fill();
+  if(!paddleGrad){paddleGrad=ctx.createLinearGradient(0,0,0,paddle.h);paddleGrad.addColorStop(0,'#4fe8c0');paddleGrad.addColorStop(.5,'#12b08c');paddleGrad.addColorStop(1,'#07756c')}
+  ctx.save();ctx.translate(paddle.x,paddle.y);rr(-paddle.w/2,0,paddle.w,paddle.h,7);
+  ctx.lineJoin='round';ctx.lineWidth=4.5;ctx.strokeStyle='rgba(3,12,30,.7)';ctx.stroke();       // dark outer rim: visible on light AND dark backgrounds
+  ctx.fillStyle=paddleGrad;ctx.fill();
+  ctx.lineWidth=1.6;ctx.strokeStyle='rgba(255,255,255,.95)';ctx.stroke();                         // bright edge
+  ctx.fillStyle='rgba(255,255,255,.55)';rr(-paddle.w/2+9,2.5,paddle.w-18,2.2,1.1);ctx.fill();ctx.restore();
+  if(state==='ready'){ctx.fillStyle='#b4c0d8';ctx.font='700 12px system-ui,sans-serif';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='rgba(5,10,25,.65)';ctx.lineJoin='round';ctx.strokeText('TAP TO LAUNCH',W/2,paddle.y-48);ctx.fillStyle='#fff';ctx.fillText('TAP TO LAUNCH',W/2,paddle.y-48)}
+  ctx.restore();
+}
+const STEP=1/120;
+let needDraw=true,perfPrev=0,perfSum=0,perfN=0;
+function watchPerformance(t){      // slow phone? quietly lower the canvas resolution until it runs smoothly
+  const d=t-perfPrev;perfPrev=t;
+  if(state!=='playing'||d>100||d<=0){perfSum=perfN=0;return}
+  perfSum+=d;if(++perfN>=90){const avg=perfSum/perfN;perfSum=perfN=0;if(avg>24){if(dprCap>1){dprCap=Math.max(1,dprCap-.5);resize()}else if(!lowFx){lowFx=true;particles.length=rings.length=0}}}
+}
+function frame(t){
+  watchPerformance(t);
+  if(!lastTime)lastTime=t;
+  acc+=Math.min((t-lastTime)/1000,.034);lastTime=t;      // after a hiccup, slow down a touch instead of leaping
+  if(state==='playing'||state==='ready'){while(acc>=STEP){update(STEP);acc-=STEP}}
+  else{acc=0;update(0)}
+  if(state==='playing'||state==='ready'||$('overlay').hidden||needDraw){needDraw=false;draw()}if(hudDirty){hudDirty=false;updateHUD()}requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+/* ---------- Input: drag ANYWHERE (relative) so the finger never hides the paddle ---------- */
+const SENS=1.5;       // paddle moves 1.5x finger distance: small thumb movement covers the full width
+let drag=null;
+function moveAbs(clientX){const r=canvas.getBoundingClientRect();paddle.target=(clientX-r.left)/scale;clampT()}
+canvas.addEventListener('pointerdown',e=>{
+  e.preventDefault();try{canvas.setPointerCapture(e.pointerId)}catch(_){}
+  drag={x:e.clientX,last:e.clientX,t:performance.now(),moved:0,touch:e.pointerType!=='mouse'};
+  if(!drag.touch)moveAbs(e.clientX);
+});
+canvas.addEventListener('pointermove',e=>{
+  if(!drag){if(e.pointerType==='mouse')moveAbs(e.clientX);return}
+  const dx=e.clientX-drag.last;drag.last=e.clientX;drag.moved+=Math.abs(dx);
+  if(drag.touch){paddle.target+=dx/scale*SENS;clampT()}else moveAbs(e.clientX);
+});
+canvas.addEventListener('pointerup',e=>{
+  if(drag&&state==='ready'&&drag.moved<14&&performance.now()-drag.t<450){paddle.x=paddle.target;resetBall();launch()}
+  drag=null;
+});
+canvas.addEventListener('pointercancel',()=>drag=null);
+canvas.addEventListener('contextmenu',e=>e.preventDefault());
+window.addEventListener('keydown',e=>{
+  if(['ArrowLeft','ArrowRight',' ','a','d'].includes(e.key)){
+    if(e.target.tagName==='BUTTON'&&e.key===' ')return;
+    e.preventDefault();keys[e.key]=true;
+    if(e.key===' '&&!e.repeat){if(state==='playing')pauseGame();else if(state==='paused')resume();else if(state==='ready')launch();else if(state==='menu'||state==='over')startGame()}
+  }
+});
+window.addEventListener('keyup',e=>keys[e.key]=false);
+window.addEventListener('blur',()=>{keys={};pauseGame()});window.addEventListener('pagehide',saveBest);
+document.addEventListener('visibilitychange',()=>{if(document.hidden){keys={};pauseGame()}});
+
+/* ---------- PWA install ---------- */
+let deferredInstall=null;const standalone=matchMedia('(display-mode: standalone)'),fullscreen=matchMedia('(display-mode: fullscreen)');let installed=false,installWanted=true;
+try{installed=localStorage.getItem('bb-installed')==='yes'}catch(e){}
+function isStandalone(){return standalone.matches||fullscreen.matches||navigator.standalone===true}
+function installVisibility(show){if(show!==undefined)installWanted=show;$('installButton').hidden=!installWanted||isStandalone()||installed}
+installVisibility(true);
+standalone.addEventListener('change',()=>installVisibility());
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;installed=false;try{localStorage.removeItem('bb-installed')}catch(_){}installVisibility()});
+window.addEventListener('appinstalled',()=>{installed=true;deferredInstall=null;try{localStorage.setItem('bb-installed','yes')}catch(e){}installVisibility();toast('Installed! Your next bounce is one tap away.')});
+$('installButton').onclick=async()=>{
+  if(deferredInstall){const p=deferredInstall;deferredInstall=null;try{await p.prompt();const c=await p.userChoice;if(c.outcome==='accepted'){installed=true;try{localStorage.setItem('bb-installed','yes')}catch(e){}installVisibility()}}catch(e){showInstallHelp()}}
+  else showInstallHelp();
+};
+function showInstallHelp(){const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  $('helpText').textContent=ios?'In Safari, tap the Share button, then “Add to Home Screen”, and tap “Add”.':'Open your browser menu and choose “Install app” or “Add to Home screen”. If the option is missing, use a supported browser such as Chrome or Edge and open this game over HTTPS (or localhost).';
+  $('installHelp').hidden=false;$('closeHelp').focus()}
+function closeHelp(){$('installHelp').hidden=true}
+$('closeHelp').onclick=closeHelp;$('installHelp').onclick=e=>{if(e.target===$('installHelp'))closeHelp()};
+window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('installHelp').hidden)closeHelp()});
+if('serviceWorker'in navigator&&location.protocol!=='file:'){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}))}
+window.addEventListener('offline',()=>toast('Offline mode. The bounces keep coming.'));
+</script>
+</body>
+</html>

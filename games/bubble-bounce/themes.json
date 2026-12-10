@@ -1,0 +1,178 @@
+[
+  {
+    "name": "My Stars",
+    "minScore": 30,
+    "background": "backgrounds/night.webp",
+    "veil": 0.1,
+    "pieces": [
+      {
+        "Peace": "pieces/crystal.webp",
+      
+        "tint": true
+      }
+    ],
+    "colors": [
+      "#38b6ff",
+      "#2ee6a6",
+      "#d96bff",
+      "#ffd23f",
+      "#ff7a8a"
+    ],
+    "label": "NEW",
+    "labelColor": "#ff5c7a"
+  },
+  
+  {
+    "name": "forest",
+    "minScore": 100,
+    "cost": 400,
+    "background": "backgrounds/forest.webp",
+    "veil": 0.1,
+    "pieces": [
+      {
+        "Peace": "pieces/crystal.webp",
+      
+        "tint": true
+      }
+    ],
+    "colors": [
+      "#38b6ff",
+      "#2ee6a6",
+      "#d96bff",
+      "#ffd23f",
+      "#ff7a8a"
+    ],
+    "label": "NEW",
+    "labelColor": "#ff5c7a"
+  },
+  
+  {
+    "name": "Sunset Hills",
+    "minScore": 200,
+    "cost": 500,
+    "background": "backgrounds/sunset.webp",
+    "piece": "pieces/crystal.webp",
+    "tint": true,
+    "veil": 0.2,
+    "colors": [
+      "#ff5d73",
+      "#ff9f1c",
+      "#ffd23f",
+      "#e754b4",
+      "#7c5cff"
+    ]
+  },
+
+  {
+    "name": "sattary nigth",
+    "minScore": 300,
+    "cost": 1000,
+    "background": "backgrounds/night.webp",
+    "veil": 0.2,
+    "pieces": [
+      {
+        "image": "pieces/crystal.webp",
+        "shape": "circle",
+        "tint": true
+      },
+      
+      {
+        "shape": "square"
+      }
+    ],
+    "mix": "checker",
+    "colors": [
+      "#ff5d73",
+      "#ffb020",
+      "#2ee6a6",
+      "#38b6ff",
+      "#a77bff"
+      
+      
+    ],
+    "label": "HOT",
+    "labelColor": "#f59e0b"
+  },
+
+
+  {
+    "name": "dewar",
+    "minScore": 400,
+    "cost": 1500,
+    "background": "backgrounds/dewar.webp",
+    "veil": 0.2,
+    "pieces": [
+      {
+        "image": "pieces/crystal.webp",
+        "shape": "circle",
+        "tint": true
+      },
+      
+      {
+        "shape": "square"
+      },
+      {
+        "shape": "hexagon"
+      }
+    ],
+    "mix": "checker",
+ "colors": [
+      "#ff5d73",
+      "#ffb020",
+      "#2ee6a6",
+      "#38b6ff",
+      "#a77bff"
+
+
+    ],
+    "label": "HOT",
+    "labelColor": "#f59e0b"
+  },
+  {
+    "name": "Shape Party",
+    "minScore": 500,
+    "cost": 2000,
+    "background": "backgrounds/sunset.webp",
+    "veil": 0.2,
+    "pieces": [
+      {
+        "image": "pieces/crystal.webp",
+        "shape": "circle",
+        "tint": true
+      },
+      
+      
+      {
+        "shape": "star"
+      },
+      {
+        "shape": "square"
+      },
+      {
+        "shape": "hexagon"
+      }
+    ],
+    "mix": "checker",
+    "colors": [
+      "#ff5d73",
+      "#ffb020",
+      "#2ee6a6",
+      "#38b6ff",
+      "#a77bff"
+    ],
+    "label": "HOT",
+    "labelColor": "#f59e0b"
+  },
+  
+  {
+  "name": "jungle",
+  "minScore": 600,
+"cost": 2500,
+  "label": "NEW",
+  "labelColor": "#ff5c7a",
+  "background": "backgrounds/jungle.webp",
+  "veil": 0.2,
+  "pieces": [ { "shape": "circle" } ],
+  "colors": ["#2f7cf6", "#1fbf6b", "#ec3b52", "#f5a60b", "#8b5cf6"]
+}
+]
