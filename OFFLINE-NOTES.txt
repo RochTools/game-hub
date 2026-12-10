@@ -1,0 +1,9 @@
+Games Hub offline launch behavior
+
+- The Hub app shell is cached by sw.js.
+- Game cards are no longer blocked when navigator.onLine is false.
+- Selecting a game always opens its original URL in the existing player iframe.
+- If that game has its own Service Worker/offline cache and has been opened online before, its own cached response may load.
+- The Hub cannot guarantee another game's cache is complete or inspect its per-game readiness reliably.
+- A game that has never been loaded/cached while online will generally not be available offline.
+- The misleading OFFLINE badge/dimming has been removed; it did not mean the game was actually cached.

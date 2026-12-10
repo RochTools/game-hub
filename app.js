@@ -787,23 +787,24 @@ function toast(msg, html = false) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { toastEl.hidden = true; }, 2600);
 }
-// Only games explicitly marked offline AND hosted with their required local files
-// can launch without a connection. The current catalogue uses external game sites.
-const needsNet = (game) => game.offline !== true;
+// Games Hub must not block a game merely because the device is offline.
+// Each game URL is opened normally: if that game's own Service Worker/cache
+// has a saved copy, the browser can serve it; otherwise the game may fail offline.
 function updateOnline() {
   const off = !navigator.onLine;
   document.body.classList.toggle('offline', off);
   offlineBar.hidden = !off;
-  TILES.forEach(({ game, card }) => card.classList.toggle('needs-net', off && needsNet(game)));
+  // Do not label every game as OFFLINE/available: the Hub cannot verify the
+  // completeness of another game's private offline cache from this page.
+  TILES.forEach(({ card }) => card.classList.remove('needs-net'));
 }
 window.addEventListener('online', () => { updateOnline(); toast('Back online'); });
 window.addEventListener('offline', updateOnline);
 
 /* ---------- گیم کھولنا / بند کرنا (Back بٹن کے ساتھ) ---------- */
 function openGame(game) {
-  if (!navigator.onLine && needsNet(game)) {
-    toast(`${game.title} needs internet. Games Hub itself is available offline.`);
-    return;
+  if (!navigator.onLine) {
+    toast(`Trying to open the saved copy of ${game.title}…`);
   }
   buzz(15);
   setRecent(game.url);

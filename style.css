@@ -551,8 +551,6 @@ h1 { color:#f7f8ff; font-size:1.22rem; letter-spacing:.1px; }
 #offlineBar { flex:none; z-index:7; padding:calc(env(safe-area-inset-top) + 6px) 12px 6px; background:#c2410c; color:#fff; font-size:.75rem; font-weight:800; text-align:center; letter-spacing:.2px; }
 #offlineBar:not([hidden]) + #toast + #topbar { padding-top:7px; }
 #offlineBar[hidden] { display:none; }
-.tile.needs-net .icon, .tile.needs-net .name { opacity:.42; filter:grayscale(.6); }
-.tile.needs-net::after { content:"OFFLINE"; position:absolute; top:8px; left:8px; padding:3px 7px; border-radius:8px; background:#c2410c; color:#fff; font-size:.55rem; font-weight:900; letter-spacing:.8px; pointer-events:none; }
 #toast { position:fixed; left:50%; bottom:calc(env(safe-area-inset-bottom) + 96px); transform:translateX(-50%); z-index:40; max-width:88vw; padding:10px 16px; border-radius:14px; background:#f4f6ff; color:#12182b; font-size:.82rem; font-weight:750; box-shadow:0 8px 24px #0006; text-align:center; }
 #toast[hidden] { display:none; }
 
