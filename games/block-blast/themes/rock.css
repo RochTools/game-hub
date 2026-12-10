@@ -1,0 +1,49 @@
+html[data-theme="rock"] {
+  --bg1: #020b2b;
+  --bg2: #061b50;
+  --bg3: #0a2d75;
+
+  --accent: #00c8ff;
+  --accent2: #4de8ff;
+  --accent3: #176bff;
+
+  --panel: rgba(2, 18, 55, 0.94);
+  --panel-border: rgba(0, 200, 255, 0.8);
+
+  --grid-cell: rgba(0, 30, 80, 0.55);
+  --grid-cell-border: rgba(0, 174, 255, 0.65);
+
+  --text: #eafaff;
+  --text-dim: #a9dfff;
+  --title: #ffffff;
+  --gold: #ffd84d;
+
+  --modal1: #09275b;
+  --modal2: #020b24;
+}
+
+html[data-theme="rock"] body {
+  background:
+    linear-gradient(rgba(0, 15, 60, 0.12), rgba(0, 10, 40, 0.2)),
+    url("rock.webp") center center / 100% 100% no-repeat
+    var(--bg1);
+  background-attachment: fixed;
+}
+
+html[data-theme="rock"] #board {
+  background: linear-gradient(
+    145deg,
+    rgba(3, 25, 75, 0.96),
+    rgba(0, 12, 42, 0.97)
+  );
+  border: 2px solid #168dff;
+  box-shadow:
+    0 0 10px rgba(0, 160, 255, 0.8),
+    0 0 28px rgba(0, 100, 255, 0.45);
+}
+
+html[data-theme="rock"] .tray-slot {
+  background: none;
+  border-color: transparent;
+  box-shadow: none;
+}
