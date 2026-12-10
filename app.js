@@ -787,7 +787,8 @@ function toast(msg, html = false) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { toastEl.hidden = true; }, 2600);
 }
-// games.json میں "offline": true لکھی گیم بغیر نیٹ بھی کھلے گی (جب وہ گیم خود آف لائن چلتی ہو)
+// Only games explicitly marked offline AND hosted with their required local files
+// can launch without a connection. The current catalogue uses external game sites.
 const needsNet = (game) => game.offline !== true;
 function updateOnline() {
   const off = !navigator.onLine;
@@ -801,7 +802,7 @@ window.addEventListener('offline', updateOnline);
 /* ---------- گیم کھولنا / بند کرنا (Back بٹن کے ساتھ) ---------- */
 function openGame(game) {
   if (!navigator.onLine && needsNet(game)) {
-    toast(`${game.title} needs internet`);
+    toast(`${game.title} needs internet. Games Hub itself is available offline.`);
     return;
   }
   buzz(15);
