@@ -380,6 +380,111 @@ h1 {
   background: #ffffff;
 }
 
+/* Games Hub branded game-loading screen */
+.game-loader {
+  position: absolute;
+  inset: 0;
+  z-index: 15;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 13px;
+  padding: 28px;
+  overflow: hidden;
+  text-align: center;
+  color: #fff;
+  background:
+    radial-gradient(ellipse at 50% 38%, rgba(117, 77, 255, .28), transparent 48%),
+    radial-gradient(ellipse at 50% 100%, rgba(39, 107, 255, .16), transparent 55%),
+    #080b1b;
+}
+.game-loader[hidden] { display: none; }
+.loader-orbit {
+  position: relative;
+  width: 82px;
+  height: 82px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 8px;
+  border: 1px solid rgba(174, 151, 255, .28);
+  border-radius: 26px;
+  background: linear-gradient(145deg, rgba(117, 77, 255, .22), rgba(28, 38, 89, .28));
+  box-shadow: 0 0 45px rgba(117, 77, 255, .22), inset 0 0 24px rgba(255,255,255,.04);
+}
+.loader-orbit span {
+  width: 31px;
+  height: 31px;
+  border: 4px solid rgba(255,255,255,.2);
+  border-top-color: #b9a4ff;
+  border-right-color: #8065ff;
+  border-radius: 50%;
+  animation: hub-loader-spin .85s linear infinite;
+}
+.loader-orbit i {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  top: 10px;
+  right: 12px;
+  border-radius: 50%;
+  background: #72dcff;
+  box-shadow: 0 0 13px #72dcff;
+  animation: hub-loader-pulse 1.3s ease-in-out infinite;
+}
+.loader-brand {
+  color: #a99aff;
+  font-size: .72rem;
+  font-weight: 800;
+  letter-spacing: .34em;
+}
+.loader-brand b { color: #fff; }
+.game-loader h2 {
+  margin: 4px 0 0;
+  font-size: clamp(1.25rem, 5vw, 1.7rem);
+  font-weight: 800;
+  letter-spacing: -.025em;
+}
+.game-loader p {
+  max-width: 300px;
+  margin: 0;
+  color: #c4c7df;
+  font-size: .94rem;
+  line-height: 1.5;
+}
+.loader-track {
+  position: relative;
+  width: min(250px, 72vw);
+  height: 5px;
+  margin-top: 13px;
+  overflow: hidden;
+  border-radius: 20px;
+  background: rgba(255,255,255,.13);
+}
+.loader-track span {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -38%;
+  width: 38%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #7964ff, #72dcff);
+  box-shadow: 0 0 12px rgba(114,220,255,.55);
+  animation: hub-loader-progress 1.45s ease-in-out infinite;
+}
+.game-loader small {
+  max-width: 290px;
+  color: #858ba9;
+  font-size: .75rem;
+  line-height: 1.5;
+}
+@keyframes hub-loader-spin { to { transform: rotate(360deg); } }
+@keyframes hub-loader-pulse { 50% { opacity: .35; transform: scale(.72); } }
+@keyframes hub-loader-progress { 0% { left: -38%; } 100% { left: 100%; } }
+@media (prefers-reduced-motion: reduce) {
+  .loader-orbit span, .loader-orbit i, .loader-track span { animation-duration: 3s; }
+}
+
 /* X بٹن: دائیں کنارے پر، اوپر نیچے کے لحاظ سے درمیان میں */
 #closeBtn {
   position: absolute;
@@ -758,3 +863,46 @@ html[data-theme="light"] .switch { background:#c7cde3; }
 html[data-theme="light"] .switch[aria-checked="true"] { background:#5b6cf0; }
 html[data-theme="light"] .set-btn.danger { color:#d6334f; border-color:#f3c3cc; }
 html[data-theme="light"] .set-btn.danger .ic { color:#d6334f; }
+
+/* Light-mode Games Hub loader: bright surface with dark readable text */
+html[data-theme="light"] .game-loader {
+  color: #18213b;
+  background:
+    radial-gradient(ellipse at 50% 36%, rgba(133, 112, 255, .18), transparent 48%),
+    radial-gradient(ellipse at 50% 100%, rgba(71, 164, 255, .16), transparent 56%),
+    linear-gradient(155deg, #ffffff 0%, #f3f6ff 56%, #eaf3ff 100%);
+}
+html[data-theme="light"] .loader-orbit {
+  border-color: rgba(103, 119, 210, .25);
+  background: linear-gradient(145deg, rgba(255,255,255,.96), rgba(226,233,255,.88));
+  box-shadow: 0 12px 36px rgba(70, 91, 170, .14), inset 0 0 22px rgba(255,255,255,.9);
+}
+html[data-theme="light"] .loader-orbit span {
+  border-color: rgba(76, 91, 150, .16);
+  border-top-color: #655cff;
+  border-right-color: #20a8e8;
+}
+html[data-theme="light"] .loader-orbit i {
+  background: #16a9e8;
+  box-shadow: 0 0 13px rgba(22,169,232,.65);
+}
+html[data-theme="light"] .loader-brand { color: #6258cf; }
+html[data-theme="light"] .loader-brand b { color: #20294a; }
+html[data-theme="light"] .game-loader p { color: #53617f; }
+html[data-theme="light"] .loader-track { background: rgba(74, 91, 151, .13); }
+html[data-theme="light"] .loader-track span {
+  background: linear-gradient(90deg, #675dff, #20a8e8);
+  box-shadow: 0 0 12px rgba(32,168,232,.35);
+}
+html[data-theme="light"] .game-loader small { color: #7884a1; }
+
+/* Game Library controls live in the top header */
+.header-library { max-width:720px; margin:0 auto; padding:2px 16px 9px; }
+.header-library .library-heading { margin:0 2px 9px; }
+.header-library .genres { margin:0 -16px; padding:2px 16px 4px; }
+#topbar { padding-bottom:0; }
+
+/* Compact header: show game collection categories directly under the main header. */
+.header-library .library-heading { display:none !important; }
+.header-library { padding-top:0; }
+.header-library .genres { margin-top:0; }

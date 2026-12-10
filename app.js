@@ -1,6 +1,10 @@
 const grid = document.getElementById('grid');
 const player = document.getElementById('player');
 const frame = document.getElementById('frame');
+const gameLoader = document.getElementById('gameLoader');
+const gameLoaderTitle = document.getElementById('gameLoaderTitle');
+const gameLoaderMessage = document.getElementById('gameLoaderMessage');
+const gameLoaderHint = document.getElementById('gameLoaderHint');
 const closeBtn = document.getElementById('closeBtn');
 const menuBtn = document.getElementById('menuBtn');
 const drawer = document.getElementById('drawer');
@@ -353,9 +357,32 @@ function showFeatured(index) {
   [...sliderDots.children].forEach((dot, i) => dot.classList.toggle('active', i === featuredIndex));
 }
 
+// Resolve games.json beside app.js, so GitHub Pages subpaths work reliably.
+const HUB_ASSET_BASE = (() => {
+  const script = document.querySelector('script[src$="app.js"]');
+  return new URL('.', script ? script.src : document.baseURI);
+})();
+
 async function loadGames() {
+  let response;
   try {
-    GAMES = await (await fetch('games.json')).json();
+    response = await fetch(new URL('games.json', HUB_ASSET_BASE).href, {
+      cache: 'no-cache',
+      headers: { 'Accept': 'application/json' }
+    });
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status} while loading ${new URL('games.json', HUB_ASSET_BASE).pathname}`);
+    }
+    const data = await response.json();
+    if (!Array.isArray(data)) throw new Error('games.json must contain a JSON array');
+    GAMES = data;
+  } catch (error) {
+    console.error('Games Hub: games.json could not be loaded:', error);
+    grid.textContent = "Couldn't load games.json. Check that games.json is beside index.html and app.js.";
+    return;
+  }
+
+  try {
     GAMES.forEach((g) => grid.appendChild(makeTile(g)));
     gameCount.innerHTML = ic('gamepad') + ` ${GAMES.length} GAMES`;
     renderGenres();
@@ -364,8 +391,9 @@ async function loadGames() {
     renderDaily();
     renderFeatured();
     updateOnline();
-  } catch {
-    grid.textContent = "Couldn't load games.json";
+  } catch (error) {
+    console.error('Games Hub: games loaded, but the library could not be rendered:', error);
+    grid.textContent = 'Games loaded, but the library could not be displayed. Please refresh.';
   }
 }
 
@@ -580,49 +608,9 @@ document.addEventListener('visibilitychange', () => {
 });
 
 function renderDaily() {
+  // Daily Challenge card intentionally removed from the home screen.
   const sec = document.getElementById('dailySection');
-  const game = dailyGame();
-  sec.hidden = !game;
-  if (!game) return;
-  const s = loadStats();
-  const streak = calcStreak(s.days);
-  const done = s.daily.includes(dayKey());
-  sec.textContent = '';
-
-  const head = document.createElement('div');
-  head.className = 'section-heading';
-  head.innerHTML = '<div><span class="eyebrow">COME BACK EVERY DAY</span><h2>' + ic('target') + ' Daily Challenge</h2></div>';
-  const pill = document.createElement('div');
-  pill.className = 'streak-pill' + (streak ? ' on' : '');
-  pill.innerHTML = ic('fire') + ' ' + streak + (streak === 1 ? ' day' : ' days');
-  head.appendChild(pill);
-
-  const card = document.createElement('div');
-  card.className = 'daily-card' + (done ? ' done' : '');
-  const art = document.createElement('div');
-  art.className = 'recent-art';
-  art.style.background = `linear-gradient(135deg, ${game.color || '#253b85'}, #17152f)`;
-  art.textContent = letterOf(game);
-  fillIcon(art, game);
-  const info = document.createElement('div');
-  info.className = 'recent-info';
-  const tag = document.createElement('span'); tag.className = 'mini-tag'; tag.innerHTML = done ? 'COMPLETED TODAY ' + ic('check') : "TODAY'S PICK";
-  const title = document.createElement('strong'); title.textContent = game.title;
-  const week = document.createElement('div'); week.className = 'week';
-  const played = new Set(s.days);
-  for (let i = 6; i >= 0; i--) {
-    const d = new Date(); d.setDate(d.getDate() - i);
-    const dot = document.createElement('span');
-    dot.className = 'wd' + (played.has(dayKey(d)) ? ' on' : '') + (i === 0 ? ' today' : '');
-    week.appendChild(dot);
-  }
-  info.append(tag, title, week);
-  const play = document.createElement('button');
-  play.className = 'continue-btn daily-btn'; play.type = 'button';
-  play.innerHTML = ic('play') + (done ? ' Again' : ' Play');
-  play.addEventListener('click', () => openGame(game));
-  card.append(art, info, play);
-  sec.append(head, card);
+  if (sec) sec.hidden = true;
 }
 
 function renderStats() {
@@ -802,6 +790,33 @@ window.addEventListener('online', () => { updateOnline(); toast('Back online'); 
 window.addEventListener('offline', updateOnline);
 
 /* ---------- گیم کھولنا / بند کرنا (Back بٹن کے ساتھ) ---------- */
+let gameLoadTimer = null;
+let gameIsLoading = false;
+function startGameLoader(game) {
+  clearTimeout(gameLoadTimer);
+  gameIsLoading = true;
+  gameLoaderTitle.textContent = `Loading ${game.title || 'your game'}`;
+  gameLoaderMessage.textContent = navigator.onLine
+    ? 'Preparing the game…'
+    : 'Trying to open the saved offline copy…';
+  gameLoaderHint.textContent = 'The game will appear here when it is ready';
+  gameLoader.hidden = false;
+  gameLoadTimer = setTimeout(() => {
+    if (!gameIsLoading || player.hidden) return;
+    gameLoaderMessage.textContent = 'This game is taking a little longer to load…';
+    gameLoaderHint.textContent = navigator.onLine
+      ? 'Please keep this screen open'
+      : 'This game may need files that are not saved offline yet';
+  }, 12000);
+}
+function finishGameLoader() {
+  if (!gameIsLoading) return;
+  gameIsLoading = false;
+  clearTimeout(gameLoadTimer);
+  // مختصر نرم transition تاکہ loader اچانک غائب نہ ہو
+  setTimeout(() => { if (!player.hidden) gameLoader.hidden = true; }, 250);
+}
+frame.addEventListener('load', finishGameLoader);
 function openGame(game) {
   if (!navigator.onLine) {
     toast(`Trying to open the saved copy of ${game.title}…`);
@@ -813,8 +828,9 @@ function openGame(game) {
   sessStart(game);
   renderDaily();
   setBarColor(game.bar || game.color || '#ffffff');
-  frame.src = game.url;
   player.hidden = false;
+  startGameLoader(game);
+  frame.src = game.url;
   lock = { w: innerWidth, h: innerHeight };
   applyLock();
   // ایک history اندراج، تاکہ فون کا Back بٹن گیم بند کرے، ایپ نہیں
@@ -822,6 +838,9 @@ function openGame(game) {
 }
 function hidePlayer() {
   sessEnd();
+  gameIsLoading = false;
+  clearTimeout(gameLoadTimer);
+  gameLoader.hidden = true;
   player.hidden = true;
   frame.src = 'about:blank';
   setBarColor(BAR[effectiveTheme()]);
