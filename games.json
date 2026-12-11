@@ -1,7 +1,7 @@
 [
   {
     "title": "mini car race",
-    "url": "https://rochtools.github.io/mini-car-race/",
+    "url": "./games/mini-car-race/index.html",
     "color": "#0b0620",
     "bar": "#d89b66",
     "players": [
@@ -17,7 +17,7 @@
   },
   {
     "title": "3D Blocks",
-    "url": "https://rochtools.github.io/block-blast-game/index.html",
+    "url": "./games/block-blast/index.html",
     "color": "#0b0620",
     "bar": "#d89b66",
     "players": [
@@ -32,7 +32,7 @@
   },
   {
     "title": "Open craft",
-    "url": "https://rochtools.github.io/opencraft/",
+    "url": "./games/opencraft/index.html",
     "color": "#0b0620",
     "bar": "#d89b66",
     "players": [
@@ -48,7 +48,7 @@
   },
   {
     "title": "Ludo Don",
-    "url": "https://rochtools.github.io/ludo-don/",
+    "url": "./games/ludo-don/index.html",
     "color": "#0080ff",
     "bar": "#0080ff",
     "players": [
@@ -65,7 +65,7 @@
   },
   {
     "title": "Snooker",
-    "url": "https://rochtools.github.io/eightball/",
+    "url": "./games/eightball/index.html",
     "color": "#000000",
     "players": [
       1,
@@ -80,7 +80,7 @@
   },
   {
     "title": "Carrom Board",
-    "url": "https://rochtools.github.io/carrom/",
+    "url": "./games/carrom/index.html",
     "color": "#0047FF",
     "players": [
       1,
@@ -97,7 +97,7 @@
   },
   {
     "title": "Bubble Bounce",
-    "url": "https://rochtools.github.io/bubble-bounce/",
+    "url": "./games/bubble-bounce/index.html",
     "color": "#3d97ff",
     "players": [
       1
@@ -124,7 +124,7 @@
   },
   {
     "title": "The Mill Game",
-    "url": "https://rochtools.github.io/the-mill-game/",
+    "url": "./games/the-mill-game/index.html",
     "color": "#682eea",
     "players": [
       1,
