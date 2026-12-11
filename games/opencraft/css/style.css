@@ -1,0 +1,163 @@
+html,body{touch-action:none;overscroll-behavior:none}
+/* Layout: full-screen first-person canvas, floating touch controls, one centered menu card. */
+:root {
+  color-scheme: dark;
+  --ink: #12190f;
+  --sky: #8ec9ff;
+  --panel: rgba(16, 22, 14, 0.88);
+  --fg: #f4f0e2;
+  --mute: #b9c2a8;
+  --accent: #9be04b;
+  --accent-edge: #5f9a23;
+  --accent-ink: #13200a;
+  --line: rgba(255, 255, 255, 0.22);
+  --btn: rgba(16, 22, 14, 0.55);
+  --font-ui: "Segoe UI", Roboto, Helvetica, Arial, system-ui, sans-serif;
+}
+html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; }
+body {
+  background: var(--ink); color: var(--fg); font-family: var(--font-ui); font-size: 16px;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+}
+#app { touch-action: none; position: relative; width: 100%; height: 100%; overflow: hidden; background: var(--sky); }
+canvas { display: block; width: 100%; height: 100%; }
+#zone { position: absolute; inset: 0; touch-action: none; }
+.desk #zone { display: none; }
+.desk .touchui { display: none !important; }
+.touch .deskonly { display: none !important; }
+
+#cross { position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; pointer-events: none; mix-blend-mode: difference; }
+#cross::before, #cross::after { content: ""; position: absolute; background: #fff; }
+#cross::before { left: 10px; top: 2px; width: 2px; height: 18px; }
+#cross::after { top: 10px; left: 2px; height: 2px; width: 18px; }
+
+#fps { position: absolute; top: 8px; left: calc(10px + env(safe-area-inset-left, 0px)); font: 12px/1 ui-monospace, Menlo, monospace; color: #fff; text-shadow: 0 1px 2px #000; pointer-events: none; }
+#blockname { position: absolute; left: 0; right: 0; bottom: calc(var(--slot) + 22px); text-align: center; font-weight: 700; text-shadow: 0 1px 3px #000, 0 0 8px #000; pointer-events: none; opacity: 0; transition: opacity .25s; }
+#blockname.on { opacity: 1; }
+
+#hotbar { --slot: var(--slotw, min(44px, calc((100vw - 16px) / 9 - 4px))); position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); display: flex; gap: 3px; padding: 3px; background: var(--btn); border: 2px solid var(--line); border-radius: 4px; direction: ltr; }
+.slot { width: var(--slot); height: var(--slot); box-sizing: border-box; border: 2px solid transparent; border-radius: 2px; display: grid; place-items: center; background: rgba(0,0,0,.25); cursor: pointer; touch-action: none; }
+.slot.sel { border-color: #fff; background: rgba(255,255,255,.18); }
+.ico { width: 78%; height: 78%; image-rendering: pixelated; background-size: 400% 400%; }
+body { --slot: var(--slotw, min(44px, calc((100vw - 16px) / 9 - 4px))); }
+
+.gbtn { position: absolute; display: grid; place-items: center; border: 2px solid rgba(255,255,255,.4); border-radius: 12px; background: var(--btn); color: #fff; font: 700 15px/1 var(--font-ui); touch-action: none; padding: 0; }
+.gbtn[hidden] { display: none; }
+.gbtn:active, .gbtn.on { background: rgba(155, 224, 75, .55); }
+#btnJump { right: calc(16px + env(safe-area-inset-right, 0px)); bottom: 64px; width: 66px; height: 66px; border-radius: 50%; font-size: 26px; }
+#btnFly { right: calc(94px + env(safe-area-inset-right, 0px)); bottom: 64px; width: 54px; height: 46px; }
+#btnDown { right: calc(94px + env(safe-area-inset-right, 0px)); bottom: 116px; width: 54px; height: 46px; }
+#btnMenu { top: 8px; right: calc(10px + env(safe-area-inset-right, 0px)); width: 44px; height: 40px; font-size: 20px; }
+.desk #btnMenu, .desk #btnBag { display: none; }
+.touch #cross { display: none; }
+#btnBag { top: 56px; right: calc(10px + env(safe-area-inset-right, 0px)); width: 44px; height: 40px; font-size: 13px; }
+
+#joyBase { position: absolute; width: 112px; height: 112px; margin: -56px 0 0 -56px; border-radius: 50%; border: 2px solid rgba(255,255,255,.4); background: rgba(16,22,14,.3); display: none; pointer-events: none; }
+#joyKnob { position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; margin: -26px 0 0 -26px; border-radius: 50%; background: rgba(255,255,255,.55); }
+
+#overlay, #bag, #credits { position: absolute; inset: 0; display: flex; padding: 16px; box-sizing: border-box; background: rgba(8, 14, 6, .42); overflow-y: auto; }
+#overlay[hidden], #bag[hidden], #credits[hidden] { display: none; }
+#credits { z-index: 6; background: rgba(8, 14, 6, .96); }
+#bag { z-index: 5; }
+#bag h1 { font-size: 1.6rem; }
+#bag .card { max-height: 100%; overflow-y: auto; }
+#bagGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); gap: 4px; margin: 10px 0; }
+.bagitem { display: grid; justify-items: center; gap: 4px; padding: 8px 4px; border: 2px solid var(--line); border-radius: 6px; background: rgba(255,255,255,.06); color: var(--fg); font: 500 .8rem/1.3 var(--font-ui); cursor: pointer; }
+.bagitem:active { background: rgba(155,224,75,.3); }
+.bagitem .ico { width: 34px; height: 34px; }
+.credit { font-size: .74rem; line-height: 1.7; margin: 14px 0 0; color: var(--mute); }
+.credit a { color: var(--accent); }
+.card { margin: auto; width: min(440px, 100%); box-sizing: border-box; background: var(--panel); border: 2px solid var(--line); border-bottom-width: 6px; border-radius: 6px; padding: 20px 20px 22px; text-align: center; }
+.card h1 { margin: 0 0 6px; font-size: 2.5rem; line-height: 1.25; font-weight: 700; color: var(--accent); text-shadow: 0 3px 0 #2d4a0c; }
+.card p { margin: 0 0 14px; color: var(--mute); line-height: 1.8; }
+.card ul { margin: 0 0 18px; padding: 0 18px 0 0; line-height: 1.9; }
+.card li { margin: 0; }
+.card b { color: var(--fg); }
+.card .tip { font-size: .9rem; margin: 14px 0 0; }
+.big { display: block; width: 100%; box-sizing: border-box; font: 700 1.2rem/1 var(--font-ui); padding: 14px 16px 12px; background: var(--accent); color: var(--accent-ink); border: 0; border-bottom: 5px solid var(--accent-edge); border-radius: 6px; cursor: pointer; }
+.big:active { transform: translateY(2px); border-bottom-width: 3px; }
+.big:focus-visible, .small:focus-visible, .gbtn:focus-visible, .bagitem:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.small { display: block; width: 100%; margin-top: 10px; font: 500 .95rem/1 var(--font-ui); padding: 11px; background: transparent; color: var(--mute); border: 1px solid var(--line); border-radius: 6px; cursor: pointer; }
+#err { color: #ffb4a6; display: none; }
+@media (max-height: 520px) {
+  #overlay { padding: 8px; }
+  .card { padding: 10px 16px 12px; border-bottom-width: 4px; }
+  .card h1 { font-size: 1.7rem; margin-bottom: 2px; }
+  .card p { font-size: .88rem; line-height: 1.55; margin-bottom: 6px; }
+  .card ul { font-size: .88rem; line-height: 1.5; margin-bottom: 8px; }
+  .card .tip { display: none; }
+  .big { padding: 11px 12px 9px; font-size: 1.05rem; }
+  .small { margin-top: 6px; padding: 8px; }
+}
+@media (prefers-reduced-motion: reduce) { #blockname { transition: none; } }
+
+.card.wide { width: min(560px, 100%); text-align: left; }
+.card.wide h1 { font-size: 1.9rem; text-align: center; }
+.card.wide > p { text-align: center; }
+#creditList { display: grid; gap: 10px; margin: 8px 0 6px; }
+.citem { border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; background: rgba(255,255,255,.05); line-height: 1.55; }
+.citem b { display: block; color: var(--fg); }
+.citem span { color: var(--mute); font-size: .9rem; }
+.citem a { color: var(--accent); word-break: break-all; font-size: .88rem; margin-right: 12px; }
+.citem div { margin-top: 4px; }
+#btnDrive { right: calc(94px + env(safe-area-inset-right, 0px)); bottom: 168px; width: 66px; height: 46px; background: rgba(155, 224, 75, .45); }
+.desk #btnDrive { right: 16px; bottom: 130px; }
+.driving #hotbar, .driving #btnBag, .driving #btnMenu, .driving #btnJump, .driving #btnFly, .driving #btnDown, .driving #blockname, .driving #cross, .driving #joyBase { display: none !important; }
+.driving #btnDrive { top: 12px; bottom: auto; right: calc(12px + env(safe-area-inset-right, 0px)); }
+#btnLeft, #btnRight, #btnBrake, #btnGas { bottom: 36px; border-radius: 50%; font-size: 17px; }
+#btnLeft { left: calc(16px + env(safe-area-inset-left, 0px)); width: 84px; height: 84px; font-size: 34px; }
+#btnRight { left: calc(114px + env(safe-area-inset-left, 0px)); width: 84px; height: 84px; font-size: 34px; }
+#btnGas { right: calc(16px + env(safe-area-inset-right, 0px)); width: 96px; height: 96px; background: rgba(60, 160, 60, .6); }
+#btnBrake { right: calc(124px + env(safe-area-inset-right, 0px)); width: 84px; height: 84px; background: rgba(190, 50, 50, .6); }
+.slot.more { color: #fff; font: 700 15px/1 var(--font-ui); letter-spacing: -1px; padding-bottom: 3px; }
+#bag .card { background: #bfe3ff; border-color: #7fb6e4; color: #1d3f5c; }
+#bag h1 { color: #1d6fb8; text-shadow: none; }
+#bag .card p { color: #3d607c; }
+.bagitem { padding: 4px; border: 2px solid #8dc1ec; border-radius: 4px; background: rgba(255, 255, 255, .6); }
+.bagitem:active { background: #fff; border-color: #1d6fb8; }
+#bag.rot { inset: auto; top: 0; left: 0; transform-origin: top left; transform: rotate(90deg) translateY(-100%); }
+#bagGrid { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+#app.rot { position: fixed; top: 0; left: 0; transform-origin: top left; transform: rotate(90deg) translateY(-100%); }
+.bagcard { width: min(620px, 100%); padding: 14px 14px 16px; }
+.bagcard h1 { font-size: 2rem; margin-bottom: 8px; }
+#bagBody { display: flex; gap: 10px; align-items: flex-start; }
+#bagCats { display: flex; flex-direction: column; gap: 6px; width: 88px; flex: none; }
+#bagGrid { flex: 1; min-width: 0; }
+.cat { padding: 11px 6px; border: 2px solid #8dc1ec; border-radius: 6px; background: rgba(255, 255, 255, .6); color: #1d3f5c; font: 700 .95rem/1 var(--font-ui); }
+.cat.on { background: #1d6fb8; border-color: #1d6fb8; color: #fff; }
+.bagitem[hidden] { display: none; }
+.bagcard .small { color: #1d3f5c; border-color: #7fb6e4; }
+#btnUnstick { top: 68px; bottom: auto; right: calc(12px + env(safe-area-inset-right, 0px)); width: 66px; height: 46px; font-size: 13px; line-height: 1.1; background: rgba(60, 120, 190, .55); }
+.desk #btnUnstick { right: 16px; top: 68px; }
+.cat { padding: 8px 4px; font-size: .85rem; }
+#bagCats { gap: 5px; }
+.cat { padding: 6px 3px; font-size: .78rem; }
+#bagCats { width: 96px; gap: 4px; }
+
+/* bag: fixed-size card, the title row (with Close) stays on top, tabs and blocks scroll separately */
+#bag { padding: 8px; overflow: hidden; align-items: stretch; justify-content: center; }
+.bagcard { height: 100%; max-height: none; margin: 0 auto; padding: 8px 10px 10px; display: flex; flex-direction: column; overflow: hidden; }
+#bagTop { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex: none; padding-bottom: 6px; }
+#bagTop h1 { margin: 0; font-size: 1.7rem; }
+#bagTop .small { width: auto; margin: 0; padding: 9px 22px; background: #1d6fb8; color: #fff; border-color: #1d6fb8; font-weight: 700; }
+#bagBody { flex: 1; min-height: 0; display: flex; gap: 8px; align-items: stretch; }
+#bagCats { overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding-right: 2px; }
+#bagGrid { overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; align-content: start; margin: 0; padding: 2px; }
+
+/* New pack: keep the existing bag layout; distinguish the larger model thumbnails. */
+.bagitem[data-cat="Beds"] .ico,.bagitem[data-cat="Picnic"] .ico,.bagitem[data-cat="Chairs"] .ico,.bagitem[data-cat="Tables"] .ico,.bagitem[data-cat="TV & Computer"] .ico,.bagitem[data-cat="Fans & AC"] .ico,.bagitem[data-cat="Vehicles"] .ico{background-size:contain!important;background-position:center!important;background-repeat:no-repeat!important}
+
+#bagGrid.furniture-grid{grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:7px}.bagitem.new-model{padding:7px 4px;min-height:88px;align-content:start;gap:5px}.bagitem.new-model .ico{width:64px;height:54px;image-rendering:auto}.model-name{font-size:10px;line-height:1.25;overflow-wrap:anywhere;text-align:center;color:#234864}
+
+/* Vehicle dynamics v3 telemetry, same desktop/touch control layout. */
+#vehicleTelemetry{display:none;position:absolute;bottom:18px;left:50%;transform:translateX(-50%);background:rgba(16,31,36,.8);border:1px solid #c8d6c966;border-radius:8px;color:#fff;padding:8px 15px;font:12px Arial,sans-serif;pointer-events:none;white-space:nowrap}#vehicleTelemetry b{font-size:25px;color:#ffcc86;margin-right:4px}#vehicleTelemetry span{display:block;font-size:9px;letter-spacing:1px;margin-top:3px;color:#c7d6ca}.driving #vehicleTelemetry{display:block}
+
+/* v4 staged, real-work startup progress. No external images/fonts. */
+#startup{position:absolute;inset:0;z-index:1000;display:grid;place-items:center;background:#132027;color:#eef4e9;font-family:Arial,sans-serif}#startup[hidden]{display:none!important}.loadcard{width:min(420px,85%);padding:28px 16px}.loadmark{font-size:52px;color:#b5d697;animation:loadturn 3s linear infinite;width:max-content;margin-bottom:22px}.loadoverline{color:#a3b5b3;font:10px monospace;letter-spacing:2px}.loadcard h1{color:#edf3e9;font-size:29px;line-height:1.15;margin:17px 0 13px;letter-spacing:-1px}.loadcard p{color:#9eafb0;font-size:12px;min-height:30px;line-height:1.7;margin:0}.loadtrack{height:7px;background:#ffffff14;border-radius:8px;overflow:hidden;margin-top:25px}#loadFill{height:100%;width:0;background:#bddb9e;transition:width .12s linear}.loadfoot{display:flex;justify-content:space-between;margin-top:12px;color:#a7bba4;font:8px monospace;letter-spacing:1px}#loadPercent{font-size:12px}.loadcard .loadurdu{margin-top:28px;color:#8fa5a2;font-size:13px}.failed .loadmark{animation:none;color:#edaa8b}@keyframes loadturn{to{transform:rotate(360deg)}}@media(max-height:480px){.loadcard{padding:15px;width:min(440px,85%)}.loadmark{font-size:32px;margin-bottom:10px}.loadcard h1{font-size:23px;margin:12px 0}.loadcard .loadurdu{margin-top:12px}.loadtrack{margin-top:12px}}
+
+/* v15 */
+html,body{touch-action:none;overscroll-behavior:none}
+
+/* v18 */
+#btnLights { top: 124px; bottom: auto; right: calc(12px + env(safe-area-inset-right, 0px)); width: 66px; height: 46px; font-size: 13px; line-height: 1.1; background: rgba(60, 120, 190, .55); }
+.desk #btnLights { right: 16px; top: 124px; }
