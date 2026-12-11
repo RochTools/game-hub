@@ -1,0 +1,8 @@
+{
+  "appId": "com.rochtools.gamehub",
+  "appName": "Games Hub",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false
+  }
+}
