@@ -120,12 +120,5 @@ $('#btn-install').addEventListener('click', async () => {
 });
 window.addEventListener('appinstalled', () => { $('#btn-install').hidden = true; });
 
-// ---------- Service worker (offline) ----------
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('sw.js').catch(() => { /* not available on file:// */ });
-  });
-}
-
 renderSeats();
 refreshResume();

@@ -13,7 +13,8 @@
     ],
     "featured": true,
     "order": 4,
-    "added": "2026-03-01"
+    "added": "2026-03-01",
+    "icon": "./games/mini-car-race/icon.png"
   },
   {
     "title": "3D Blocks",
@@ -28,7 +29,8 @@
     ],
     "featured": true,
     "order": 5,
-    "added": "2026-03-15"
+    "added": "2026-03-15",
+    "icon": "./games/block-blast/icon.png"
   },
   {
     "title": "Open craft",
@@ -44,7 +46,8 @@
     ],
     "featured": true,
     "order": 8,
-    "added": "2026-03-24"
+    "added": "2026-03-24",
+    "icon": "./games/opencraft/icon.png"
   },
   {
     "title": "Ludo Don",
@@ -61,7 +64,8 @@
     ],
     "featured": true,
     "order": 1,
-    "added": "2026-04-10"
+    "added": "2026-04-10",
+    "icon": "./games/ludo-don/icon.png"
   },
   {
     "title": "Snooker",
@@ -76,7 +80,8 @@
     ],
     "featured": true,
     "order": 3,
-    "added": "2026-05-02"
+    "added": "2026-05-02",
+    "icon": "./games/eightball/icon.png"
   },
   {
     "title": "Carrom Board",
@@ -93,7 +98,8 @@
     ],
     "featured": true,
     "order": 2,
-    "added": "2026-05-20"
+    "added": "2026-05-20",
+    "icon": "./games/carrom/icon.png"
   },
   {
     "title": "Bubble Bounce",
@@ -106,7 +112,8 @@
       "arcade",
       "puzzle"
     ],
-    "added": "2026-06-10"
+    "added": "2026-06-10",
+    "icon": "./games/bubble-bounce/icon.png"
   },
   {
     "title": "paddle-ball",
@@ -134,6 +141,7 @@
       "board",
       "puzzle"
     ],
-    "added": "2026-08-12"
+    "added": "2026-08-12",
+    "icon": "./games/the-mill-game/icon.png"
   }
 ]

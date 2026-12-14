@@ -231,9 +231,6 @@ button:focus-visible { outline: 3px solid var(--red); outline-offset: 2px; }
 (function () { try { var t = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window, s = document.documentElement.style;
   s.setProperty('--rw', innerWidth + 'px'); s.setProperty('--rh', innerHeight + 'px');
   if (t && innerHeight > innerWidth * 1.05) document.documentElement.classList.add('rot90'); } catch (e) {} })();</script>
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" type="image/png" sizes="48x48" href="icons/favicon-48.png">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -3012,7 +3009,6 @@ function applyRot() {
 }
 async function lockLandscape() {
   if (!isTouch) return;
-  try { if (!document.fullscreenElement && document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); } catch (e) { /* not allowed: fine */ }
   try { await screen.orientation.lock('landscape'); } catch (e) { /* not supported: the CSS rotation covers it */ }
   setTimeout(applyRot, 250);
 }
@@ -3127,9 +3123,6 @@ boot().catch(err => {
     if (b) b.addEventListener('click', function () { if (!evt) return; evt.prompt(); evt.userChoice.finally(function () { evt = null; b.hidden = true; }); });
     if (/iphone|ipad|ipod/i.test(navigator.userAgent) && !standalone && el('iosHint')) el('iosHint').hidden = false;
   });
-  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
-    window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function (e) { console.warn('Service worker not registered:', e); }); });
-  }
 })();
 </script>
 </body>

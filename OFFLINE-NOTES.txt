@@ -1,9 +1,18 @@
-Games Hub offline launch behavior
+Games Hub: structure notes
 
-- The Hub app shell is cached by sw.js.
-- Game cards are no longer blocked when navigator.onLine is false.
-- Selecting a game always opens its original URL in the existing player iframe.
-- If that game has its own Service Worker/offline cache and has been opened online before, its own cached response may load.
-- The Hub cannot guarantee another game's cache is complete or inspect its per-game readiness reliably.
-- A game that has never been loaded/cached while online will generally not be available offline.
-- The misleading OFFLINE badge/dimming has been removed; it did not mean the game was actually cached.
+CACHE (one place only)
+- sw.js in the project root is the ONLY service worker. It caches the Hub and every game
+  in a single cache ("games-hub-<VERSION>").
+- Games no longer have their own sw.js / service-worker.js / manifest files.
+- After changing any file, bump VERSION at the top of sw.js so players get the update.
+- Inside the Android APK all files are already packaged, so it works offline anyway.
+
+ICONS
+- Each game has exactly one icon: games/<game>/icon.png (192x192).
+- The Hub reads it from the "icon" field of that game in games.json.
+- To add a game: put its folder in games/, add icon.png, add an entry to games.json.
+
+SCREEN
+- Games run in normal (non-fullscreen) mode. No game asks for fullscreen by itself.
+- Only the Hub app is fullscreen: manifest.json (web) and the MainActivity patch step in
+  .github/workflows/build-apk.yml (APK: status bar and navigation bar hidden).

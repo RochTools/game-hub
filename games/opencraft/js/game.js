@@ -470,7 +470,6 @@ var lightsCar = null;
 $('btnLights').addEventListener('click', () => { if (car.on && activeTruck && activeTruck.entry.lights) FK.setLights(activeTruck, !activeTruck.lightsOn); });
 addEventListener('keydown', e => { if (e.code === 'KeyL' && car.on && activeTruck && activeTruck.entry.lights) FK.setLights(activeTruck, !activeTruck.lightsOn); });
 $('bagClose').addEventListener('click', closeBag);
-$('btnFs').addEventListener('click', () => { try { const d = document.documentElement, r = (d.requestFullscreen || d.webkitRequestFullscreen).call(d); if (r && r.catch) r.catch(() => {}); } catch (e) {} });
 $('btnFly').addEventListener('click', () => { if (car.on) return; P.fly = !P.fly; P.vy = 0; syncFly(); });
 $('btnMenu').addEventListener('click', pause);
 

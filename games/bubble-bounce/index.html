@@ -8,9 +8,6 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="manifest" href="./manifest.webmanifest">
-<link rel="icon" href="./icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="./icon-192.png">
 <title>Bubble Bounce — Catch the feeling</title>
 <style>
 :root{color-scheme:dark;--bg:#080c1c;--muted:#8993af;--mint:#8bf6ca;--hud-top:10px}
@@ -584,7 +581,6 @@ function showInstallHelp(){const ios=/iPad|iPhone|iPod/.test(navigator.userAgent
 function closeHelp(){$('installHelp').hidden=true}
 $('closeHelp').onclick=closeHelp;$('installHelp').onclick=e=>{if(e.target===$('installHelp'))closeHelp()};
 window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('installHelp').hidden)closeHelp()});
-if('serviceWorker'in navigator&&location.protocol!=='file:'){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}))}
 window.addEventListener('offline',()=>toast('Offline mode. The bounces keep coming.'));
 </script>
 </body>

@@ -85,57 +85,10 @@ let activeTag = null;  // genre: 'racing' / 'board' ... یا null (سب)
 let featuredIndex = 0;
 let featuredTimer = null;
 
-/* ---------- آئیکن خود ڈھونڈنا (گیم کے اپنے ہوم اسکرین آئیکن) ---------- */
-function iconCache() {
-  try { return JSON.parse(localStorage.getItem('hubIconCache') || '{}'); } catch { return {}; }
-}
-function saveIcon(url, href) {
-  try {
-    const c = iconCache();
-    c[url] = href;
-    localStorage.setItem('hubIconCache', JSON.stringify(c));
-  } catch {}
-}
-function sizeOf(icon) {
-  const n = parseInt(String(icon.sizes || '').split(/[x\s]/)[0], 10);
-  return isNaN(n) ? 0 : n;
-}
-
-async function findIcon(game) {
-  // games.json میں "icon" لکھ دیا ہو تو وہی استعمال ہوگا
-  if (game.icon) return new URL(game.icon, location.href).href;
-
-  const cached = iconCache()[game.url];
-  if (cached) return cached;
-
-  try {
-    const base = new URL(game.url, location.href);
-    const html = await (await fetch(base)).text();
-    const doc = new DOMParser().parseFromString(html, 'text/html');
-    let href = null;
-
-    // 1) گیم کی manifest سے 192 کے قریب ترین آئیکن
-    const link = doc.querySelector('link[rel~="manifest"]');
-    if (link) {
-      try {
-        const murl = new URL(link.getAttribute('href'), base);
-        const m = await (await fetch(murl)).json();
-        const icons = (m.icons || []).slice()
-          .sort((a, b) => Math.abs(sizeOf(a) - 192) - Math.abs(sizeOf(b) - 192));
-        if (icons[0]) href = new URL(icons[0].src, murl).href;
-      } catch {}
-    }
-    // 2) ورنہ apple-touch-icon یا favicon
-    if (!href) {
-      const l = doc.querySelector('link[rel~="apple-touch-icon"]') ||
-                doc.querySelector('link[rel~="icon"]');
-      if (l) href = new URL(l.getAttribute('href'), base).href;
-    }
-    if (href) saveIcon(game.url, href);
-    return href;
-  } catch {
-    return null;
-  }
+/* ---------- آئیکن: ہر گیم کا ایک ہی آئیکن، games.json کے "icon" سے ---------- */
+// آئیکن نہ ہو (مثلاً باہر کی ویب سائٹ والا گیم) تو حرف والا رنگین خانہ رہے گا
+function findIcon(game) {
+  return Promise.resolve(game.icon ? new URL(game.icon, location.href).href : null);
 }
 
 // کسی بھی خانے میں آئیکن ڈالنا؛ نہ ملے تو حرف والا رنگین خانہ رہے گا
