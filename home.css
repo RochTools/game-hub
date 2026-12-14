@@ -129,3 +129,12 @@ html[data-theme="dark"] .explore { background: radial-gradient(circle at 85% 90%
   html[data-theme] .brand-mark { width: 44px; height: 44px; }
   html[data-theme] .tagline { display: none; }
 }
+
+/* ---------- تبدیلیاں: ایک ہی فلٹر قطار، مینیو بٹن ہٹا، کم گول کارڈ ---------- */
+html[data-theme] .filters { display: flex; gap: 8px; overflow-x: auto; margin: 0 -14px 8px; padding: 2px 14px 6px; scrollbar-width: none; }
+html[data-theme] .filters::-webkit-scrollbar { display: none; }
+html[data-theme] .filters .genres, html[data-theme] .filters #cats { display: contents; }
+html[data-theme] .filters .genre, html[data-theme] .filters .chip { flex: none; }
+html[data-theme] #menuBtn { display: none; }                    /* مینیو اب نیچے Settings سے کھلتا ہے */
+html[data-theme] #installBtn { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 12px); right: 64px; height: 40px; padding: 0 14px; border-radius: 20px; }
+html[data-theme] .tile { border-radius: 14px; }
