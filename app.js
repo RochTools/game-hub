@@ -887,29 +887,93 @@ window.addEventListener('resize', placeBtn);
 placeBtn();
 
 /* ---------- انسٹال بٹن (صرف براؤزر میں نظر آئے) ---------- */
+/* ---------- APK ڈاؤن لوڈ (Install بٹن) اور اپڈیٹ کی اطلاع ---------- */
+// ویب ایپ انسٹال کی جگہ: GitHub Releases سے اصلی APK ڈاؤن لوڈ ہوتا ہے
 const installBtn = document.getElementById('installBtn');
-let installEvent = null;
+const NATIVE = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());
 const isInstalled = () =>
-  window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  NATIVE || window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+let APP = { version: 'web', build: 0, repo: '' };
 
-window.addEventListener('beforeinstallprompt', (e) => {
-  e.preventDefault();          // براؤزر کا اپنا چھوٹا بینر روک کر ہم اپنے بٹن سے دکھائیں گے
-  installEvent = e;
-  if (!isInstalled()) installBtn.hidden = false;
+function repoName() {
+  if (APP.repo) return APP.repo;
+  if (/\.github\.io$/.test(location.hostname)) {           // owner.github.io/repo/
+    const repo = location.pathname.split('/')[1];
+    if (repo) return location.hostname.split('.')[0] + '/' + repo;
+  }
+  return '';
+}
+const apkUrl = () => `https://github.com/${repoName()}/releases/latest/download/GamesHub.apk`;
+function openUrl(url) {
+  const a = document.createElement('a');
+  a.href = url; a.target = '_blank'; a.rel = 'noopener';
+  document.body.appendChild(a); a.click(); a.remove();
+}
+
+// براؤزر کا اپنا "ویب ایپ انسٹال" بینر بند (ہم APK دیتے ہیں)
+window.addEventListener('beforeinstallprompt', (e) => e.preventDefault());
+
+installBtn.addEventListener('click', () => {
+  if (!repoName()) return toast('Download link is not set up yet');
+  toast('Downloading Games Hub APK… open the file when it finishes');
+  openUrl(apkUrl());
 });
 
-installBtn.addEventListener('click', async () => {
-  if (!installEvent) return;
-  installEvent.prompt();       // گوگل کا انسٹال ڈائیلاگ
-  try { await installEvent.userChoice; } catch {}
-  installEvent = null;         // ایک ایونٹ سے ایک ہی بار prompt چلتا ہے
-  installBtn.hidden = true;
-});
+const updateBar = document.getElementById('updateBar');
+const updateText = document.getElementById('updateText');
+const verVal = document.getElementById('verVal');
+const updBtn = document.getElementById('updBtn');
+const settingsDockBtn = document.querySelector('#dock [data-go="settings"]');
+let latestBuild = 0, latestTag = '';
 
-window.addEventListener('appinstalled', () => {
-  installEvent = null;
-  installBtn.hidden = true;
+function showUpdate(tag, force) {
+  settingsDockBtn.classList.add('has-dot');
+  let dismissed = ''; try { dismissed = localStorage.getItem('hubUpdateDismissed') || ''; } catch {}
+  if (!force && dismissed === tag) return;
+  updateText.textContent = `New version ${tag.replace(/^v/, '')} is ready`;
+  updateBar.hidden = false;
+}
+async function checkUpdate(manual) {
+  const repo = repoName();
+  if (!repo) { if (manual) toast('Update check is not set up yet'); return; }
+  if (!NATIVE && !manual) return;                          // ویب ورژن ہمیشہ تازہ ہوتا ہے
+  if (!NATIVE) return toast('The web version is always up to date');
+  if (!manual) {                                            // خودکار چیک: 3 گھنٹے میں ایک بار
+    try {
+      const last = Number(localStorage.getItem('hubUpdateCheck') || 0);
+      if (Date.now() - last < 3 * 3600 * 1000 && !latestBuild) { /* پرانا نتیجہ نہیں، دوبارہ پوچھو */ }
+      if (Date.now() - last < 3 * 3600 * 1000) return;
+    } catch {}
+  }
+  try {
+    const r = await fetch(`https://api.github.com/repos/${repo}/releases/latest`, { headers: { Accept: 'application/vnd.github+json' } });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const j = await r.json();
+    try { localStorage.setItem('hubUpdateCheck', String(Date.now())); } catch {}
+    const m = /(\d+)\s*$/.exec(j.tag_name || '');
+    latestBuild = m ? Number(m[1]) : 0; latestTag = j.tag_name || '';
+    if (latestBuild > APP.build) showUpdate(latestTag, manual);
+    else { settingsDockBtn.classList.remove('has-dot'); if (manual) toast('You have the latest version'); }
+  } catch (_) { if (manual) toast('Could not check. Are you online?'); }
+}
+document.getElementById('updateGo').addEventListener('click', () => { openUrl(apkUrl()); });
+document.getElementById('updateX').addEventListener('click', () => {
+  updateBar.hidden = true;
+  try { localStorage.setItem('hubUpdateDismissed', latestTag); } catch {}
 });
+updBtn.addEventListener('click', () => checkUpdate(true));
+
+async function initApp() {
+  try {
+    const r = await fetch('version.json', { cache: 'no-store' });
+    if (r.ok) APP = Object.assign(APP, await r.json());
+  } catch {}
+  verVal.textContent = NATIVE ? APP.version : 'Web';
+  // Install بٹن: صرف اینڈرائیڈ براؤزر میں، ایپ کے اندر نہیں
+  installBtn.textContent = 'Get App';
+  installBtn.hidden = isInstalled() || !/Android/i.test(navigator.userAgent) || !repoName();
+  checkUpdate(false);
+}
 
 
 /* ---------- نیچے کا ڈاک: Home / All Games / Settings ---------- */
@@ -939,6 +1003,7 @@ if (history.state && history.state.game) history.replaceState(null, ''); // ری
 syncSettingsUI();
 applyTheme();
 loadGames();
+initApp();
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }

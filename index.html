@@ -26,6 +26,7 @@
 </head>
 <body>
   <div id="offlineBar" role="status" hidden>You're offline · Tap a game to try its saved copy; it must have been cached before</div>
+  <div id="updateBar" role="status" hidden><span class="ub-ic">🚀</span><span id="updateText"></span><button id="updateGo" type="button">Update</button><button id="updateX" type="button" aria-label="Dismiss">✕</button></div>
   <div id="toast" role="status" hidden></div>
   <header id="topbar">
     <div class="topbar-row">
@@ -135,6 +136,8 @@
         <span class="chev" data-ic="chevron"></span>
       </button>
       <div id="setPanel" class="set-panel" hidden>
+        <div class="set-row set-flex"><span>App version</span><b id="verVal">–</b></div>
+        <button id="updBtn" class="set-btn" type="button"><span data-ic="rocket"></span>Check for updates</button>
         <div class="set-row">
           <div class="set-top"><span>Close button hold time</span><b id="holdVal">1.0s</b></div>
           <input id="holdRange" type="range" min="500" max="3000" step="100" value="1000" aria-label="Hold time">

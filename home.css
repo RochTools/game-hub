@@ -147,3 +147,20 @@ html[data-theme] .name {
   display: block; -webkit-line-clamp: unset; min-height: 0; white-space: nowrap; text-overflow: ellipsis;
   font-size: clamp(.56rem, 2.7vw, .74rem); letter-spacing: -.1px; padding: 0 1px;
 }
+
+/* ---------- اپڈیٹ بینر اور نقطہ ---------- */
+#updateBar {
+  position: fixed; z-index: 20; left: 12px; right: 12px; top: calc(env(safe-area-inset-top, 0px) + 8px); max-width: 520px; margin: 0 auto;
+  display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 14px; border-radius: 16px; color: #fff; font-weight: 750; font-size: .88rem;
+  background: linear-gradient(100deg, #1769ff, #2f9bff); box-shadow: 0 8px 22px rgba(23, 105, 255, .45);
+  animation: ubIn .35s cubic-bezier(.2, 1.2, .4, 1);
+}
+#updateBar[hidden] { display: none; }
+#updateBar #updateText { flex: 1; min-width: 0; }
+#updateBar button { border: 0; font: inherit; cursor: pointer; }
+#updateGo { padding: 8px 14px; border-radius: 12px; background: #fff; color: #1769ff; font-weight: 850; }
+#updateX { width: 32px; height: 32px; border-radius: 50%; background: rgba(255,255,255,.22); color: #fff; }
+@keyframes ubIn { from { transform: translateY(-120%); opacity: 0; } to { transform: none; opacity: 1; } }
+#dock button { position: relative; }
+#dock button.has-dot::after { content: ""; position: absolute; top: 4px; left: calc(50% + 8px); width: 11px; height: 11px; border-radius: 50%; background: #ff3b5c; border: 2px solid var(--card); }
+.set-flex { display:flex; align-items:center; justify-content:space-between; }
