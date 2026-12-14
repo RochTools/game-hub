@@ -4,7 +4,7 @@
    - کوئی بھی فائل بدلیں تو صرف نیچے والا VERSION بڑھا دیں */
 'use strict';
 
-const VERSION = 'v9';
+const VERSION = 'v10';
 const CACHE = 'games-hub-' + VERSION;
 
 // ہب کی اپنی فائلیں

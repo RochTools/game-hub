@@ -164,3 +164,8 @@ html[data-theme] .name {
 #dock button { position: relative; }
 #dock button.has-dot::after { content: ""; position: absolute; top: 4px; left: calc(50% + 8px); width: 11px; height: 11px; border-radius: 50%; background: #ff3b5c; border: 2px solid var(--card); }
 .set-flex { display:flex; align-items:center; justify-content:space-between; }
+
+/* ---------- درستی: .brand/#installBtn کا حوالہ .topbar-row ہے (جو پہلے ہی safe-area کے نیچے سے شروع ہوتی ہے)،
+   اس لیے safe-area دوبارہ نہ جوڑیں، ورنہ APK میں لوگو اور نام نیچے کھسک جاتے ہیں ---------- */
+html[data-theme] .brand { left: 0; top: 10px; }
+html[data-theme] #installBtn { top: 0; right: 48px; }
