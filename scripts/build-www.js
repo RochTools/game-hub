@@ -5,7 +5,7 @@ const path = require('path');
 const root = path.resolve(__dirname, '..');
 const out = path.join(root, 'www');
 const include = [
-  'index.html', 'app.js', 'style.css', 'games.json', 'manifest.json',
+  'index.html', 'app.js', 'style.css', 'home.css', 'header.jpg', 'games.json', 'manifest.json',
   'sw.js', 'icon-192.png', 'icon-512.png', 'games'
 ];
 
