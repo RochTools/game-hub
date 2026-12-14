@@ -3,7 +3,11 @@ name: Build Android APK
 on:
   push:
     branches: [main]
+    paths-ignore: ['**.md', '**.txt']
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -23,6 +27,12 @@ jobs:
       - name: Install dependencies
         run: npm install
 
+      - name: Stamp app version (build number = versionCode)
+        run: |
+          N=${{ github.run_number }}
+          echo "{\"version\":\"1.0.$N\",\"build\":$N,\"repo\":\"${{ github.repository }}\"}" > version.json
+          cat version.json
+
       - name: Build web files into www/
         run: npm run build
 
@@ -31,6 +41,12 @@ jobs:
 
       - name: Sync web files
         run: npx cap sync android
+
+      - name: Set Android versionCode and versionName
+        run: |
+          N=${{ github.run_number }}
+          sed -i "s/versionCode 1/versionCode $N/; s/versionName \"1.0\"/versionName \"1.0.$N\"/" android/app/build.gradle
+          grep -n "versionCode\|versionName" android/app/build.gradle
 
       - name: Set app icons from icon-512.png
         run: |
@@ -87,12 +103,32 @@ jobs:
           EOF
           sed -i 's/^          //' "$f"
 
-      - name: Build debug APK
+      - name: Build release APK (unsigned)
         working-directory: android
-        run: ./gradlew assembleDebug
+        run: ./gradlew assembleRelease
 
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
+      - name: Sign APK (same key every time, so updates install over the old app)
+        env:
+          KS_B64: ${{ secrets.KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
+          KS_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: |
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/hub.keystore"; KS="$RUNNER_TEMP/hub.keystore"
+          else
+            KS="$GITHUB_WORKSPACE/signing/hub.keystore"; KS_PASS="75d3f551e5cc8662"; KS_ALIAS="gameshub"
+          fi
+          IN=android/app/build/outputs/apk/release/app-release-unsigned.apk
+          "$BT/zipalign" -p -f 4 "$IN" aligned.apk
+          "$BT/apksigner" sign --ks "$KS" --ks-pass "pass:$KS_PASS" --key-pass "pass:$KS_PASS" --ks-key-alias "$KS_ALIAS" --out GamesHub.apk aligned.apk
+          "$BT/apksigner" verify --print-certs GamesHub.apk | head -3
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
         with:
-          name: games-hub-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          tag_name: v1.0.${{ github.run_number }}
+          name: Games Hub 1.0.${{ github.run_number }}
+          generate_release_notes: true
+          make_latest: true
+          files: GamesHub.apk
