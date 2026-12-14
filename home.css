@@ -138,3 +138,12 @@ html[data-theme] .filters .genre, html[data-theme] .filters .chip { flex: none; 
 html[data-theme] #menuBtn { display: none; }                    /* مینیو اب نیچے Settings سے کھلتا ہے */
 html[data-theme] #installBtn { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 12px); right: 64px; height: 40px; padding: 0 14px; border-radius: 20px; }
 html[data-theme] .tile { border-radius: 14px; }
+
+/* ---------- سرچ بار سیدھا، چھوٹے آئیکن، نام ایک لائن میں ---------- */
+html[data-theme] #searchPanel { width: auto; max-width: none; box-sizing: border-box; }
+html[data-theme] .icon { max-width: 60px; }
+html[data-theme] .tile { padding: 10px 3px 9px; }
+html[data-theme] .name {
+  display: block; -webkit-line-clamp: unset; min-height: 0; white-space: nowrap; text-overflow: ellipsis;
+  font-size: clamp(.56rem, 2.7vw, .74rem); letter-spacing: -.1px; padding: 0 1px;
+}
