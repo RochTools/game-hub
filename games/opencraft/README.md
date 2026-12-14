@@ -30,3 +30,6 @@ Added StepTuDeen 786 Monster Racer with working lights: headlamp/tail-lamp glow,
 
 ## v19
 PWA: app icon, manifest.webmanifest, favicon, apple-touch-icon, minimal service worker (installable).
+
+## v20
+Added Vigo Lifted Off-Road Truck (Vehicles): rolling alloy wheels, steering, working head/tail lights.
