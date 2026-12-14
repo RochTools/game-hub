@@ -911,6 +911,29 @@ window.addEventListener('appinstalled', () => {
   installBtn.hidden = true;
 });
 
+
+/* ---------- نیچے کا ڈاک: Home / All Games / Settings ---------- */
+const dock = document.getElementById('dock');
+const homeEl = document.getElementById('home');
+function resetFilters() {
+  activeCat = null; activeTag = null; query = ''; searchInput.value = '';
+  cats.querySelectorAll('.chip').forEach((c) => c.setAttribute('aria-pressed', 'false'));
+  genresEl.querySelectorAll('.genre').forEach((c) => c.setAttribute('aria-pressed', String(!c.dataset.tag)));
+  applyFilters();
+}
+function setDock(name) {
+  dock.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.go === name));
+}
+dock.addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  buzz(10);
+  const go = b.dataset.go;
+  if (go === 'home') { resetFilters(); closeSearch(); homeEl.scrollTo({ top: 0, behavior: 'smooth' }); setDock('home'); }
+  else if (go === 'all') { resetFilters(); grid.scrollIntoView({ behavior: 'smooth', block: 'start' }); setDock('all'); }
+  else if (go === 'settings') { openDrawer(); if (setPanel.hidden) setBtn.click(); }
+});
+
 /* ---------- شروع ---------- */
 if (history.state && history.state.game) history.replaceState(null, ''); // ریفریش کے بعد پرانا اندراج صاف
 syncSettingsUI();

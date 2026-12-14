@@ -4,12 +4,12 @@
    - کوئی بھی فائل بدلیں تو صرف نیچے والا VERSION بڑھا دیں */
 'use strict';
 
-const VERSION = 'v5';
+const VERSION = 'v6';
 const CACHE = 'games-hub-' + VERSION;
 
 // ہب کی اپنی فائلیں
 const SHELL = [
-  './', './index.html', './style.css', './app.js', './games.json',
+  './', './index.html', './style.css', './home.css', './header.jpg', './app.js', './games.json',
   './manifest.json', './icon-192.png', './icon-512.png'
 ];
 
