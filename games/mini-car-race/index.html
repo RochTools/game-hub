@@ -2982,7 +2982,7 @@ for (const [id, fn] of [['tRocket', rkFire], ['tShield', rkShield]]) $(id).addEv
 addEventListener('keydown', e => { if (e.repeat || paused) return; if (e.code === 'KeyF') rkFire(player); if (e.code === 'KeyG') rkShield(player); });
 
 function rkReset() {
-  for (const c of racers) { c.hp = 3; c.ammo = 0; c.shields = 0; c.shieldT = 0; c.deadT = 0; c.fireT = 4 + Math.random() * 3; }
+  for (const c of racers) { c.hp = 5; c.ammo = 0; c.shields = 0; c.shieldT = 0; c.deadT = 0; c.fireT = 4 + Math.random() * 3; }
   for (const p of RK.picks) p.taken.clear();
   for (const list of [RK.shots, RK.booms, RK.bits || []]) { for (const o of list) scene.remove(o.mesh); list.length = 0; }
 }
@@ -3051,12 +3051,12 @@ function rkHit(c) {
 function rkStep(dt) {
   for (const c of racers) {
     if (c.shieldT > 0) c.shieldT -= dt;
-    if (c.deadT > 0) { c.deadT -= dt; if (c.deadT <= 0) { respawn(c, track, clamp(c.lat, -5, 5)); c.hp = 3; } continue; }
+    if (c.deadT > 0) { c.deadT -= dt; if (c.deadT <= 0) { respawn(c, track, clamp(c.lat, -5, 5)); c.hp = 5; } continue; }
     for (const p of RK.picks) {
       const r = c === player ? 3.6 : 7;
       if (p.taken.has(c) || (p.mesh.position.x - c.x) ** 2 + (p.mesh.position.z - c.z) ** 2 > r * r) continue;
       p.taken.add(c);
-      if (p.type === 'r') c.ammo = 3; else if (p.type === 's') c.shields = 1; else c.hp = 3;
+      if (p.type === 'r') c.ammo = 3; else if (p.type === 's') c.shields = 1; else c.hp = 5;
       if (c === player) { toast(p.type === 'r' ? '3 rockets!' : p.type === 's' ? 'Shield ready!' : 'Energy full!', 900); beep(880, .15); }
     }
     if (c !== player && (c.fireT -= dt) <= 0) { rkFire(c); c.fireT = 2.5 + Math.random() * 3; }   // rivals shoot at anyone ahead of them
@@ -3083,7 +3083,7 @@ function rkDraw(dt, t) {
   const to = on && player.ammo > 0 ? rkTarget(player) : null; rkRing.visible = !!to;
   if (to) { const a = vis[racers.indexOf(to)].root.position; rkRing.position.set(a.x, a.y + 2, a.z); rkRing.rotation.set(0, player.h, t * 3); }
   $('rkAmmo').lastChild.textContent = player.ammo;
-  $('rkLife').firstChild.style.width = Math.max(0, player.hp) / 3 * 100 + '%';
+  $('rkLife').firstChild.style.width = Math.max(0, player.hp) / 5 * 100 + '%';
   $('tShield').style.opacity = player.shields || player.shieldT > 0 ? 1 : .4;
   $('tShield').textContent = player.shieldT > 0 ? Math.ceil(player.shieldT) : '🛡️';
   $('tRocket').style.opacity = player.ammo ? 1 : .4;
@@ -3352,11 +3352,11 @@ function initHud() {
   document.documentElement.classList.toggle('is-touch', isTouch);
   el.rpm = [...document.querySelectorAll('#rpm i')]; el.mini = $('mini'); el.mctx = el.mini.getContext('2d');
   const W = el.mini.width, H = el.mini.height, pad = 10, s = Math.min((W - pad * 2) / (TB.maxX - TB.minX), (H - pad * 2) / (TB.maxZ - TB.minZ));
-  const ox = (W - (TB.maxX - TB.minX) * s) / 2, oz = (H - (TB.maxZ - TB.minZ) * s) / 2, minX = TB.minX, minZ = TB.minZ;
-  miniMap = { s, ox, oz, minX, minZ };
+  const ox = (W - (TB.maxX - TB.minX) * s) / 2, oz = (H - (TB.maxZ - TB.minZ) * s) / 2, maxX = TB.maxX, maxZ = TB.maxZ;
+  miniMap = { s, ox, oz, maxX, maxZ };
   miniBase.width = W; miniBase.height = H; const g = miniBase.getContext('2d');
   g.lineJoin = 'round'; g.lineCap = 'round';
-  const P = k => [ox + (track.x[k] - minX) * s, oz + (track.z[k] - minZ) * s];
+  const P = k => [ox + (maxX - track.x[k]) * s, oz + (maxZ - track.z[k]) * s];
   const path = () => { g.beginPath(); if (track.open) { for (let i = 0; i < track.N; i += 3) { const p = P(i); i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]); } const pe = P(track.N - 1); g.lineTo(pe[0], pe[1]); } else { for (let i = 0; i <= track.N; i += 3) { const k = i % track.N, p = P(k); i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]); } g.closePath(); } };
   g.strokeStyle = 'rgba(29,53,36,.28)'; g.lineWidth = 8; path(); g.stroke();
   g.strokeStyle = '#f7faf4'; g.lineWidth = 4.5; path(); g.stroke();
@@ -3382,9 +3382,9 @@ function updateHud() {
   if (el._wr !== wrong) { el._wr = wrong; el.wrong.hidden = !wrong; }
   if ((hudTick++ % 3) === 0) {   // minimap at 20 fps is plenty
     const g2 = el.mctx, m = miniMap; g2.clearRect(0, 0, el.mini.width, el.mini.height); g2.drawImage(miniBase, 0, 0);
-    const dot = (cc, col, rad, ring) => { g2.beginPath(); g2.arc(m.ox + (cc.x - m.minX) * m.s, m.oz + (cc.z - m.minZ) * m.s, rad, 0, 6.2832); g2.fillStyle = col; g2.fill(); g2.lineWidth = ring ? 2 : 1.2; g2.strokeStyle = ring ? '#ffd23a' : '#fff'; g2.stroke(); };
-    for (let k = 1; k < NCARS; k++) dot(racers[k], racers[k].colorHex, 3, false);
-    dot(player, player.colorHex, 4.6, true);
+    const dot = (cc, col, rad, ring) => { g2.beginPath(); g2.arc(m.ox + (m.maxX - cc.x) * m.s, m.oz + (m.maxZ - cc.z) * m.s, rad, 0, 6.2832); g2.fillStyle = col; g2.fill(); g2.lineWidth = ring ? 2 : 1.6; g2.strokeStyle = ring ? '#ffd23a' : '#05070c'; g2.stroke(); };
+    for (let k = 1; k < NCARS; k++) dot(racers[k], ['#ff2020', '#00d8ff', '#2bff3a'][(k - 1) % 3], 4.8, false);
+    dot(player, player.colorHex, 5.4, true);
   }
 }
 
