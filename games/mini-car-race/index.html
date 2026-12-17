@@ -466,6 +466,8 @@ button:focus-visible { outline-color: var(--b4); }
       </div>
       <div class="mn-actions">
         <button class="btn primary" id="btnStart" type="button">Start race</button>
+        <button class="opt mn-small trkopt" type="button" data-track="forest">🌲 Forest</button>
+        <button class="opt mn-small trkopt" type="button" data-track="desert">🏜️ Desert</button>
         <button class="opt mn-small" id="autoGas" type="button" hidden>Auto gas</button>
         <button class="btn mn-small" id="btnInstall" type="button" hidden>Install app</button>
         <p class="mn-hint" id="iosHint" hidden>iPhone: tap Share, then Add to Home Screen.</p>
@@ -1057,8 +1059,9 @@ const NCARS = 4;                                // you + three rivals; the other
 const MODEL_BY = {}; MODEL_LIST.forEach(m => { MODEL_BY[m.id] = m; });
 const MODEL_IDS = MODEL_LIST.map(m => m.id);
 // ---- which circuit is loaded: only the chosen one is ever built / downloaded / run (changing it in the menu reloads the page) ----
-const TRACK_ID = 'forest';   // the only track
+const TRACK_ID = store.get('track2', 'forest') === 'desert' ? 'desert' : 'forest';
 const TRACK_INFO = {
+  desert: { name: 'Desert Road', glb: './assets/desert_road.glb', laps: 1, skip: null, ground: '#c9a262', wall: '#d8b778' },   // same road shape as the forest, with pyramids
   forest: { name: 'Forest Road', glb: './assets/forest_road.glb', laps: 1, skip: null, ground: '#3f6b2c', wall: '#cfc9bd' }   // 13.2 km point-to-point: start line at 36 m, finish line at 13 174 m
 };
 const TI = TRACK_INFO[TRACK_ID];
@@ -1094,6 +1097,7 @@ function makeSky(stops) {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 const WX = {
+  desert: { sky: makeSky(['#4f93d8', '#a9cce4', '#f3ddb0']), fog: '#ead7ae', near: 300, far: 2600, hemi: 1.2, sun: 2.6, env: .55, exp: 1.0, grip: 1, ground: '#b08c50', sunCol: '#fff0cc' },
   forest: { sky: makeSky(['#5c9fd6', '#a8d2e6', '#dcebd9']), fog: '#cfe2d3', near: 300, far: 2600, hemi: 1.2, sun: 2.4, env: .55, exp: 1.0, grip: 1, ground: '#4f7a3a', sunCol: '#fff3d9' }
 };
 if (isTouch) for (const k in WX) WX[k].far = Math.round(WX[k].far * .58);   // phones: shorter view distance (fog hides the end, trees/cars beyond it are not drawn)
