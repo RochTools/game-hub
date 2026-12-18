@@ -2253,6 +2253,7 @@ function buildSportTemplate(scene, label) {
     color: 0xc91420, metalness: .45, roughness: .28,
     clearcoat: .9, clearcoatRoughness: .12, envMapIntensity: .9
   });
+  if (/Speed Truck|Round Racer/.test(label || '')) { paint.metalness = .12; paint.roughness = .5; paint.clearcoat = .3; paint.envMapIntensity = .4; }   // smooth-bodied trucks: less chrome, more colour
   let atlas = null;
   scene.traverse(o => { if (!atlas && o.isMesh && /LIGHTS/.test(o.name) && o.material.map) atlas = o.material.map; });
   const tail = new THREE.MeshStandardMaterial({
