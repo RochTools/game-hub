@@ -1,10 +1,6 @@
-/* Games Hub: ایک ہی مرکزی Service Worker (کیش کا پورا سیٹ اپ صرف یہیں ہے)
-   - ہب اور تمام گیم ایک ہی کیش "games-hub-<version>" استعمال کرتے ہیں
-   - گیمز کی اپنی sw.js / service-worker.js فائلیں ختم کر دی گئی ہیں
-   - کوئی بھی فائل بدلیں تو صرف نیچے والا VERSION بڑھا دیں */
 'use strict';
 
-const VERSION = 'v10';
+const VERSION = 'v11';
 const CACHE = 'games-hub-' + VERSION;
 
 // ہب کی اپنی فائلیں
