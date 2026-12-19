@@ -1234,7 +1234,7 @@ function applyWeather() {
 scene.background = WX[TRACK_ID].sky;
 
 // ======================= car models: built ONCE, cached, cloned =======================
-const CAR_SCALE = 0.82;
+const CAR_SCALE = 1.1;   // size of every car (was 0.82: cars looked small)
 const CAR = { shadowGeo: null, shadowMat: null };
 const MODELS = { speed_truck: null, round_racer: null, monster_racer: null, steptudeen786: null, vigo_monster: null, vigo_alloy: null, blockcrusher: null };   // cached templates: {template, mats, paintKeys, wr (wheel radius, world m), name}
 // plate lettering: DejaVu Sans Bold outlines for "StepTuDeen", shared by the procedural cars
@@ -3398,7 +3398,7 @@ function updateCamera(dt, t) {
   const sf = clamp(c.speed / PARAMS.vmax, 0, 1);
   let tf = 60, hard = false;
   if (state === 'menu') {      // showcase: fixed 3/4 view, the car turns on its platform
-    const R = clamp(9.6 * Math.max(1, 1.75 / Math.max(camera.aspect, .01)), 9.6, 16), a = .62;
+    const SK = Math.sqrt(CAR_SCALE / .82), R = clamp(9.6 * SK * Math.max(1, 1.75 / Math.max(camera.aspect, .01)), 9.6 * SK, 20), a = .62;
     tPos.set(c.rx + Math.sin(c.rh + a) * R, 1.6 + R * .075, c.rz + Math.cos(c.rh + a) * R); tLook.set(c.rx, 1.05, c.rz);
     const fx = tLook.x - tPos.x, fz = tLook.z - tPos.z, fl = Math.hypot(fx, fz) || 1; show.rx = -fz / fl; show.rz = fx / fl;
   } else if (orbit) {
@@ -3530,7 +3530,7 @@ function buildStage() {   // the glowing round platform the car stands on in the
   rg.addColorStop(0, 'rgba(70,160,255,.18)'); rg.addColorStop(.6, 'rgba(60,150,255,.55)'); rg.addColorStop(.82, 'rgba(40,110,255,.22)'); rg.addColorStop(1, 'rgba(30,90,255,0)'); gg.fillStyle = rg; gg.fillRect(0, 0, 128, 128);
   const gt = new THREE.CanvasTexture(gc); gt.colorSpace = THREE.SRGBColorSpace;
   const glow = new THREE.Mesh(new THREE.CircleGeometry(6.6, 64), new THREE.MeshBasicMaterial({ map: gt, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); glow.rotation.x = -Math.PI / 2; glow.position.y = -.03;
-  stage.add(disc, rim, rim2, glow); stage.userData.ring = rim.material; stage.scale.setScalar(.8); scene.add(stage);
+  stage.add(disc, rim, rim2, glow); stage.userData.ring = rim.material; stage.scale.setScalar(.8 * CAR_SCALE / .82); scene.add(stage);
 }
 
 // ======================= menu: showroom (pick a car) -> road select (pick a road, play) =======================
