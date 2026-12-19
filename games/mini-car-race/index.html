@@ -1164,7 +1164,7 @@ const MODEL_IDS = MODEL_LIST.map(m => m.id);
 const CAR_PRICE = { monster_racer: 0, steptudeen786: 0, vigo_alloy: 0, vigo_monster: 1500, blockcrusher: 2500, speed_truck: 3500, round_racer: 5000 };   // 0 = open from the start
 const ROAD_PRICE = { forest: 0, desert: 3000, mountain: 5000 };
 const ROAD_IDS = ['mountain', 'forest', 'desert'];       // order of the cards on the road-select screen
-const COIN_REWARD = [0, 500, 250, 100, 25];              // coins for finishing 1st, 2nd, 3rd, 4th
+const COIN_REWARD = [0, 1000, 700, 400, 100];              // coins for finishing 1st, 2nd, 3rd, 4th
 const wallet = {
   coins: Math.max(0, Math.floor(Number(store.get('coins', 0)) || 0)),
   cars: new Set([].concat(store.get('ownedCars', []), Object.keys(CAR_PRICE).filter(k => CAR_PRICE[k] === 0))),
