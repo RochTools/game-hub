@@ -3163,11 +3163,14 @@ function rkBits(dt) {
     m.position.x += b.vx * dt; m.position.y += b.vy * dt; m.position.z += b.vz * dt;
   }
 }
-function rkHit(c) {
+const KILL_REWARD = 500;   // coins for blowing up a rival with your rocket
+let raceCoins = 0;         // coins earned in the current race (kills + finishing place)
+function rkHit(c, by) {
   if (c.shieldT > 0) { if (c === player) toast('Shield saved you!', 800); return; }
   c.hp--;
   if (c.hp > 0) { rkBoom(c, 3); c.vx *= .6; c.vz *= .6; if (c === player) toast('Rocket hit!', 800); return; }
-  rkBoom(c, 9); rkShatter(c); c.deadT = 3; c.vx = c.vz = c.vf = c.vl = c.speed = 0; toast(c === player ? 'Destroyed! Rebuilding…' : c.name + ' destroyed!', 1400);
+  rkBoom(c, 9); rkShatter(c); c.deadT = 3; c.vx = c.vz = c.vf = c.vl = c.speed = 0; if (c !== player && by === player) { addCoins(KILL_REWARD); raceCoins += KILL_REWARD; toast(c.name + ' destroyed!  +' + KILL_REWARD + ' coins', 1800); }
+  else toast(c === player ? 'Destroyed! Rebuilding…' : c.name + ' destroyed!', 1400);
 }
 function rkStep(dt) {
   for (const c of racers) {
@@ -3186,7 +3189,7 @@ function rkStep(dt) {
     const q = RK.shots[i], dx = q.to.x - q.x, dz = q.to.z - q.z, d = Math.hypot(dx, dz), step = q.speed * dt;
     if (q.to !== player && d < 40) rkShield(q.to);
     q.life -= dt; const hit = d <= step + 2;
-    if (hit || q.life <= 0 || !rkAlive(q.to)) { if (hit && rkAlive(q.to)) rkHit(q.to); scene.remove(q.mesh); RK.shots.splice(i, 1); continue; }
+    if (hit || q.life <= 0 || !rkAlive(q.to)) { if (hit && rkAlive(q.to)) rkHit(q.to, q.from); scene.remove(q.mesh); RK.shots.splice(i, 1); continue; }
     q.x += dx / d * step; q.z += dz / d * step; q.mesh.rotation.y = Math.atan2(dx, dz);
   }
 }
@@ -3307,6 +3310,7 @@ let wake = null;
 async function wakeOn() { try { if ('wakeLock' in navigator && !wake && !document.hidden) { wake = await navigator.wakeLock.request('screen'); wake.addEventListener('release', () => { wake = null; }); } } catch (e) { wake = null; } }
 function wakeOff() { try { if (wake) wake.release(); } catch (e) { /* ignore */ } wake = null; }
 function startCountdown() {
+  raceCoins = 0;
   lockLandscape(); wakeOn(); audioInit(); setSound(settings.sound); resetRace(); playCountdown();
   state = 'countdown'; countT = 0; lastCount = 4; camTransit = 1.3; paused = false;
   showSheet(''); setHud(true); document.activeElement && document.activeElement.blur && document.activeElement.blur();
@@ -3321,7 +3325,7 @@ function finishRace() {
   if (!bestTime || t < bestTime) { bestTime = t; store.set('best2', t); }
   $('result').dataset.place = place; setText($('resTitle'), ordinal[place] + ' place' + (place === 1 ? ' — you win!' : place <= 3 ? ' — on the podium!' : ''));
   setText($('resTotal'), fmt(t)); setText($('resBest'), Math.round(topSpeed * 3.6) + ' km/h');
-  const gain = COIN_REWARD[place] || 0; finishRace.gain = gain; if (gain) addCoins(gain);   // coins for the finishing place
+  const placeGain = COIN_REWARD[place] || 0; if (placeGain) addCoins(placeGain); const gain = placeGain + raceCoins; finishRace.gain = gain;   // coins for the finishing place
   $('resReward').classList.toggle('on', gain > 0); setText($('resCoins'), '+' + fmtN(gain));
   const ul = $('resLaps'); ul.textContent = '';
   ranked.forEach((c, i) => {
@@ -3769,7 +3773,7 @@ async function boot() {
   renderer.compile(scene, camera);
   await bootStep(100, 'Ready to race');
   window.__tdBooted = true;
-  if (location.hash === '#debug') window.__td = { scene, camera, renderer, racers, track, HZ, get vis() { return vis; }, get state() { return state; }, setCar, startCountdown, setCamera, setTrack, simStep, settings, finishRace, addCoins, wallet, player, frameNow: frame, audio };
+  if (location.hash === '#debug') window.__td = { scene, camera, renderer, racers, track, HZ, get vis() { return vis; }, get state() { return state; }, setCar, startCountdown, setCamera, setTrack, simStep, settings, finishRace, addCoins, wallet, player, rkHit, racers, frameNow: frame, audio };
   showSheet('menu'); setView(store.get('startView', '') === 'roads' ? 'roads' : 'garage'); store.set('startView', '');
   bootUi.root.classList.add('done');
   setTimeout(() => { bootUi.root.remove(); }, 500);
