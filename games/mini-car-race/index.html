@@ -1248,7 +1248,8 @@ function applyWeather() {
 scene.background = WX[TRACK_ID].sky;
 
 // ======================= car models: built ONCE, cached, cloned =======================
-const CAR_SCALE = 1.1;   // size of every car (was 0.82: cars looked small)
+const CAR_BOOST = 1.2;    // every car is drawn 20% bigger than its model file (they looked small); wheel spin, shadow and the in-car cameras follow
+const CAR_SCALE = 1.1 * CAR_BOOST;   // size of the garage stage / camera framing
 const CAR = { shadowGeo: null, shadowMat: null };
 const MODELS = { orange_pickup: null, monster_truck: null, speed_truck: null, round_racer: null, monster_racer: null, steptudeen786: null, vigo_monster: null, vigo_alloy: null, blockcrusher: null };   // cached templates: {template, mats, paintKeys, wr (wheel radius, world m), name}
 // plate lettering: DejaVu Sans Bold outlines for "StepTuDeen", shared by the procedural cars
@@ -2154,6 +2155,7 @@ function lowShellFor(M) {   // built once per car model, shared by every copy; n
 function spawnCar(id, colorHex, name, you) {
   const M = MODELS[id];
   const root = new THREE.Group(), tilt = new THREE.Group(); root.add(tilt);
+  tilt.scale.setScalar(CAR_BOOST);
   const model = M.template.clone(true); tilt.add(model);       // geometry + shared materials are reused, nothing is rebuilt
   const shellHi = model.children[0], lowT = lowShellFor(M), shellLo = lowT ? lowT.clone(true) : null; if (shellLo) { shellLo.visible = false; model.add(shellLo); }
   const pm = {}; for (const k of M.paintKeys) pm[k] = M.mats[k].clone();
@@ -2163,9 +2165,9 @@ function spawnCar(id, colorHex, name, you) {
   for (const [n, front, flipped] of [['pivot_f0', true, false], ['pivot_f1', true, M.flipRight], ['pivot_r0', false, false], ['pivot_r1', false, M.flipRight]]) {
     const pivot = model.getObjectByName(n); wheels.push({ pivot, spin: pivot.getObjectByName('spin'), front, flipped });
   }
-  const shadow = new THREE.Mesh(CAR.shadowGeo, CAR.shadowMat); shadow.position.y = .1; shadow.renderOrder = 2; root.add(shadow);
+  const shadow = new THREE.Mesh(CAR.shadowGeo, CAR.shadowMat); shadow.position.y = .1; shadow.renderOrder = 2; shadow.scale.setScalar(CAR_BOOST); root.add(shadow);
   scene.add(root);
-  const v = { id, root, tilt, pm, tail, tailBase: M.tailBase, tailBrake: M.tailBrake, wr: M.wr, wheels, wheelAngle: 0, pitch: 0, roll: 0, prevVf: 0, accel: 0, shadow, you, M, shellHi, shellLo, lodFar: false };
+  const v = { id, root, tilt, pm, tail, tailBase: M.tailBase, tailBrake: M.tailBrake, wr: M.wr * CAR_BOOST, wheels, wheelAngle: 0, pitch: 0, roll: 0, prevVf: 0, accel: 0, shadow, you, M, shellHi, shellLo, lodFar: false };
   setCarColor(v, colorHex);
   return v;
 }
@@ -3568,14 +3570,14 @@ function updateCamera(dt, t) {
     camSteer += (c.steer - camSteer) * (1 - Math.exp(-dt * 3));   // the look-ahead sway follows the wheel softly, never snaps
     const fx = Math.sin(camH), fz = Math.cos(camH), cam = MODEL_BY[settings.car].cam, cc = MODEL_BY[settings.car].chase || { d: 0, h: 0 };
     if (mode === 'chase') {
-      const dist = 4.6 + cc.d + sf * 1.4 + fovBoost * .7;   // v32: closer still (was 6.2 / 2.0 / 1.0); the trucks are taller, so cc lifts and pulls back
-      tPos.set(c.rx - fx * dist, 2.05 + cc.h + sf * .4, c.rz - fz * dist); tLook.set(c.rx + fx * 6 - fz * camSteer * 1.2, 1.3 + cc.h * .45, c.rz + fz * 6 + fx * camSteer * 1.2); tf = 60 + sf * 18;
+      const dist = 4.6 + cc.d + sf * 1.4 + fovBoost * .7 + 0.8;   // +0.8: pulled back a little for the bigger cars   // v32: closer still (was 6.2 / 2.0 / 1.0); the trucks are taller, so cc lifts and pulls back
+      tPos.set(c.rx - fx * dist, 2.05 + cc.h * CAR_BOOST + sf * .4 + .25, c.rz - fz * dist); tLook.set(c.rx + fx * 6 - fz * camSteer * 1.2, 1.3 + cc.h * .45, c.rz + fz * 6 + fx * camSteer * 1.2); tf = 60 + sf * 18;
     } else if (mode === 'high') {
       const dist = 15 + sf * 4.5; tPos.set(c.rx - fx * dist, 8 + sf * 3, c.rz - fz * dist); tLook.set(c.rx + fx * 12, 1.0, c.rz + fz * 12); tf = 58 + sf * 18;
     } else if (mode === 'hood') {
-      tPos.set(c.rx + fx * cam.hood[0], cam.hood[1], c.rz + fz * cam.hood[0]); tLook.set(c.rx + fx * 40, cam.hood[1] - .35, c.rz + fz * 40); tf = 72 + sf * 10; hard = true;
+      tPos.set(c.rx + fx * cam.hood[0] * CAR_BOOST, cam.hood[1] * CAR_BOOST, c.rz + fz * cam.hood[0] * CAR_BOOST); tLook.set(c.rx + fx * 40, cam.hood[1] * CAR_BOOST - .35, c.rz + fz * 40); tf = 72 + sf * 10; hard = true;
     } else if (mode === 'bumper') {
-      tPos.set(c.rx + fx * cam.bumper[0], cam.bumper[1], c.rz + fz * cam.bumper[0]); tLook.set(c.rx + fx * 40, cam.bumper[1] + .2, c.rz + fz * 40); tf = 82 + sf * 10; hard = true;
+      tPos.set(c.rx + fx * cam.bumper[0] * CAR_BOOST, cam.bumper[1] * CAR_BOOST, c.rz + fz * cam.bumper[0] * CAR_BOOST); tLook.set(c.rx + fx * 40, cam.bumper[1] * CAR_BOOST + .2, c.rz + fz * 40); tf = 82 + sf * 10; hard = true;
     } else if (mode === 'drone') {
       tPos.set(c.rx - fx * 12, 48 + sf * 28, c.rz - fz * 12); tLook.set(c.rx + fx * 14, 0, c.rz + fz * 14); tf = 50 + sf * 12;
     } else {      // TV: a fixed trackside camera that is re-planted further down the road whenever the car has passed it
