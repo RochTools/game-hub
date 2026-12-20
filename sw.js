@@ -1,6 +1,6 @@
 'use strict';
 
-const VERSION = 'v14';
+const VERSION = 'v15';
 const CACHE = 'games-hub-' + VERSION;
 
 // ہب کی اپنی فائلیں
