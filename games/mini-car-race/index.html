@@ -113,6 +113,7 @@ button:focus-visible { outline: 3px solid var(--red); outline-offset: 2px; }
 .seg button, .opt { flex: 1; min-height: 44px; border-radius: 14px; border: 2px solid var(--line); background: transparent; font: 800 16px var(--f-num); }
 .seg button.sel, .opt.sel { background: var(--ink); color: var(--paper); border-color: var(--ink); }
 .opt { font: 600 14px var(--f-ur); padding: 0 14px; }
+.credits a { color: #8fd0ff; text-decoration: underline; }
 .two { display: grid; gap: 0; } .hint { margin: 0 0 14px; font: 400 12.5px/1.8 var(--f-ur); color: var(--ink-2); }
 .best { margin: 0 0 12px; font: 800 14px var(--f-ur); }
 .btn { min-height: 52px; border-radius: 16px; border: 2px solid var(--ink); background: transparent; color: var(--ink); font: 800 17px var(--f-ur); padding: 0 20px; }
@@ -570,6 +571,13 @@ body.v-roads #gl { display: none; }
       <div class="field"><button class="opt" data-sound type="button">Sound on / off</button></div>
       <div class="field"><button class="opt" id="autoGas" type="button" hidden>Auto gas</button></div>
       <div class="field"><button class="btn" id="btnInstall" type="button" hidden>Install app</button><p class="hint" id="iosHint" hidden>iPhone: tap Share, then Add to Home Screen.</p></div>
+      <div class="field"><button class="opt" id="btnCredits" type="button" aria-expanded="false" style="font-size:12px;min-height:0;height:auto;padding:5px 14px">Credits</button></div>
+      <div id="creditsBox" hidden class="credits" style="margin:0 0 14px;font:400 12px/1.7 var(--f-ur);text-align:left;opacity:.92">
+        <b>Monster Truck</b> and <b>Orange Pickup</b> — chassis, axles and mud tyres: “[Game Ready] Monster Truck Chassis” by Jorma Rysky (Joona Venäläinen), licensed
+        <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, from
+        <a href="https://sketchfab.com/3d-models/game-ready-monster-truck-chassis-47221822252247df81af228b44f11c67" target="_blank" rel="noopener">Sketchfab</a>.
+        A blue body (Monster Truck) and an orange double-cab body (Orange Pickup) were fitted on it and the wheel spin was added for this game; the models were slimmed down for mobile.
+      </div>
       <button class="btn primary" id="btnSetClose" type="button">Close</button>
     </div>
   </div>
@@ -1153,6 +1161,8 @@ const MODEL_LIST = [
   { id: 'vigo_alloy', name: 'Vigo Alloy Custom', tag: 'Lifted pickup · alloy wheels', top: 1.0, acc: 1.0, nat: 1, cam: { hood: [0.82, 1.76], bumper: [1.92, 1.22] }, chase: { d: 1.2, h: .95 } },
   { id: 'blockcrusher', name: 'Blockcrusher', tag: 'Giant tyres · orange crusher', top: 0.98, acc: 1.03, nat: 6, cam: { hood: [0.5, 1.66], bumper: [1.46, 1.19] }, chase: { d: 1.2, h: .95 } },
   { id: 'speed_truck', name: 'Speed Truck', tag: 'Lime & white · angular racer', top: 1.02, acc: 0.99, nat: 2, cam: { hood: [0.55, 1.58], bumper: [1.5, 1.1] }, chase: { d: 1.2, h: .95 } },
+  { id: 'monster_truck', name: 'Monster Truck', tag: 'Red chassis · spinning mud tyres', top: 1.0, acc: 1.0, nat: 1, cam: { hood: [0.9, 1.95], bumper: [2.05, 1.25] }, chase: { d: 1.2, h: 1.05 } },
+  { id: 'orange_pickup', name: 'Orange Pickup', tag: 'Double cab · burnt orange', top: 1.0, acc: 1.0, nat: 6, cam: { hood: [0.9, 1.95], bumper: [2.05, 1.25] }, chase: { d: 1.2, h: 1.05 } },
   { id: 'round_racer', name: 'Round Racer', tag: 'Turquoise & orange · bubble body', top: 0.99, acc: 1.03, nat: 5, cam: { hood: [0.5, 1.6], bumper: [1.45, 1.0] }, chase: { d: 1.2, h: .95 } }
 ];
 // the rival name a slot uses (colours come from each model's nat)
@@ -1161,7 +1171,7 @@ const NCARS = 4;                                // you + three rivals; the other
 const MODEL_BY = {}; MODEL_LIST.forEach(m => { MODEL_BY[m.id] = m; });
 const MODEL_IDS = MODEL_LIST.map(m => m.id);
 // ---- coins and locks: the first road and three cars are open, the rest are bought with coins won in races ----
-const CAR_PRICE = { monster_racer: 0, steptudeen786: 0, vigo_alloy: 0, vigo_monster: 1500, blockcrusher: 2500, speed_truck: 3500, round_racer: 5000 };   // 0 = open from the start
+const CAR_PRICE = { monster_racer: 0, steptudeen786: 0, vigo_alloy: 0, vigo_monster: 1500, blockcrusher: 2500, speed_truck: 3500, round_racer: 5000, monster_truck: 6000, orange_pickup: 7500 };   // 0 = open from the start
 const ROAD_PRICE = { forest: 0, desert: 3000, mountain: 5000, night: 7000, snow: 9000 };   // night: 7000 coins (set it to 0 to have it open from the start)
 const ROAD_IDS = ['mountain', 'forest', 'desert', 'night', 'snow'];       // order of the cards on the road-select screen
 const COIN_REWARD = [0, 1000, 700, 400, 100];              // coins for finishing 1st, 2nd, 3rd, 4th
@@ -1240,7 +1250,7 @@ scene.background = WX[TRACK_ID].sky;
 // ======================= car models: built ONCE, cached, cloned =======================
 const CAR_SCALE = 1.1;   // size of every car (was 0.82: cars looked small)
 const CAR = { shadowGeo: null, shadowMat: null };
-const MODELS = { speed_truck: null, round_racer: null, monster_racer: null, steptudeen786: null, vigo_monster: null, vigo_alloy: null, blockcrusher: null };   // cached templates: {template, mats, paintKeys, wr (wheel radius, world m), name}
+const MODELS = { orange_pickup: null, monster_truck: null, speed_truck: null, round_racer: null, monster_racer: null, steptudeen786: null, vigo_monster: null, vigo_alloy: null, blockcrusher: null };   // cached templates: {template, mats, paintKeys, wr (wheel radius, world m), name}
 // plate lettering: DejaVu Sans Bold outlines for "StepTuDeen", shared by the procedural cars
 const PLATE_GLYPHS = {"p":{"advance":1466,"commands":[["M",530,162],["L",530,-426],["L",172,-426],["L",172,1120],["L",530,1120],["L",530,956],["Q",604,1054,694.0,1100.5],["Q",784,1147,901,1147],["Q",1108,1147,1241.0,982.5],["Q",1374,818,1374,559],["Q",1374,300,1241.0,135.5],["Q",1108,-29,901,-29],["Q",784,-29,694.0,17.5],["Q",604,64,530,162],["Z"],["M",768,887],["Q",653,887,591.5,802.5],["Q",530,718,530,559],["Q",530,400,591.5,315.5],["Q",653,231,768,231],["Q",883,231,943.5,315.0],["Q",1004,399,1004,559],["Q",1004,719,943.5,803.0],["Q",883,887,768,887],["Z"]]},"S":{"advance":1475,"commands":[["M",1227,1446],["L",1227,1130],["Q",1104,1185,987.0,1213.0],["Q",870,1241,766,1241],["Q",628,1241,562.0,1203.0],["Q",496,1165,496,1085],["Q",496,1025,540.5,991.5],["Q",585,958,702,934],["L",866,901],["Q",1115,851,1220.0,749.0],["Q",1325,647,1325,459],["Q",1325,212,1178.5,91.5],["Q",1032,-29,731,-29],["Q",589,-29,446.0,-2.0],["Q",303,25,160,78],["L",160,403],["Q",303,327,436.5,288.5],["Q",570,250,694,250],["Q",820,250,887.0,292.0],["Q",954,334,954,412],["Q",954,482,908.5,520.0],["Q",863,558,727,588],["L",578,621],["Q",354,669,250.5,774.0],["Q",147,879,147,1057],["Q",147,1280,291.0,1400.0],["Q",435,1520,705,1520],["Q",828,1520,958.0,1501.5],["Q",1088,1483,1227,1446],["Z"]]},"t":{"advance":979,"commands":[["M",563,1438],["L",563,1120],["L",932,1120],["L",932,864],["L",563,864],["L",563,389],["Q",563,311,594.0,283.5],["Q",625,256,717,256],["L",901,256],["L",901,0],["L",594,0],["Q",382,0,293.5,88.5],["Q",205,177,205,389],["L",205,864],["L",27,864],["L",27,1120],["L",205,1120],["L",205,1438],["Z"]]},"e":{"advance":1389,"commands":[["M",1290,563],["L",1290,461],["L",453,461],["Q",466,335,544.0,272.0],["Q",622,209,762,209],["Q",875,209,993.5,242.5],["Q",1112,276,1237,344],["L",1237,68],["Q",1110,20,983.0,-4.5],["Q",856,-29,729,-29],["Q",425,-29,256.5,125.5],["Q",88,280,88,559],["Q",88,833,253.5,990.0],["Q",419,1147,709,1147],["Q",973,1147,1131.5,988.0],["Q",1290,829,1290,563],["Z"],["M",922,682],["Q",922,784,862.5,846.5],["Q",803,909,707,909],["Q",603,909,538.0,850.5],["Q",473,792,457,682],["Z"]]},"u":{"advance":1458,"commands":[["M",160,436],["L",160,1120],["L",520,1120],["L",520,1008],["Q",520,917,519.0,779.5],["Q",518,642,518,596],["Q",518,461,525.0,401.5],["Q",532,342,549,315],["Q",571,280,606.5,261.0],["Q",642,242,688,242],["Q",800,242,864.0,328.0],["Q",928,414,928,567],["L",928,1120],["L",1286,1120],["L",1286,0],["L",928,0],["L",928,162],["Q",847,64,756.5,17.5],["Q",666,-29,557,-29],["Q",363,-29,261.5,90.0],["Q",160,209,160,436],["Z"]]},"n":{"advance":1458,"commands":[["M",1298,682],["L",1298,0],["L",938,0],["L",938,111],["L",938,522],["Q",938,667,931.5,722.0],["Q",925,777,909,803],["Q",888,838,852.0,857.5],["Q",816,877,770,877],["Q",658,877,594.0,790.5],["Q",530,704,530,551],["L",530,0],["L",172,0],["L",172,1120],["L",530,1120],["L",530,956],["Q",611,1054,702.0,1100.5],["Q",793,1147,903,1147],["Q",1097,1147,1197.5,1028.0],["Q",1298,909,1298,682],["Z"]]},"T":{"advance":1397,"commands":[["M",10,1493],["L",1386,1493],["L",1386,1202],["L",891,1202],["L",891,0],["L",506,0],["L",506,1202],["L",10,1202],["Z"]]},"D":{"advance":1700,"commands":[["M",573,1202],["L",573,291],["L",711,291],["Q",947,291,1071.5,408.0],["Q",1196,525,1196,748],["Q",1196,970,1072.0,1086.0],["Q",948,1202,711,1202],["Z"],["M",188,1493],["L",594,1493],["Q",934,1493,1100.5,1444.5],["Q",1267,1396,1386,1280],["Q",1491,1179,1542.0,1047.0],["Q",1593,915,1593,748],["Q",1593,579,1542.0,446.5],["Q",1491,314,1386,213],["Q",1266,97,1098.0,48.5],["Q",930,0,594,0],["L",188,0],["Z"]]}};
 
@@ -2245,7 +2255,9 @@ const CAR_GLB_URLS = {   // the five monster trucks, baked for the game (merged 
   vigo_alloy: './assets/cars/vigo_alloy.glb',
   blockcrusher: './assets/cars/blockcrusher.glb',
   speed_truck: './assets/cars/speed_truck.glb',
-  round_racer: './assets/cars/round_racer.glb'
+  round_racer: './assets/cars/round_racer.glb',
+  orange_pickup: './assets/cars/orange_pickup.glb',
+  monster_truck: './assets/cars/monster_truck.glb'   // chassis by Jorma Rysky (CC BY 4.0), see Settings > Credits
 };
 const CAR_SCENES = {};                                  // id -> parsed scene (loaded once at boot)
 
@@ -3775,7 +3787,8 @@ function initMenu() {
   $('btnPlay').addEventListener('click', roadsPlay);
   $('btnGarage').addEventListener('click', () => setView('garage'));
   document.querySelectorAll('[data-gear]').forEach(b => b.addEventListener('click', () => { $('settings').hidden = false; }));
-  $('btnSetClose').addEventListener('click', () => { $('settings').hidden = true; });
+  $('btnSetClose').addEventListener('click', () => { $('settings').hidden = true; $('creditsBox').hidden = true; $('btnCredits').setAttribute('aria-expanded', 'false'); });
+  $('btnCredits').addEventListener('click', () => { const b = $('creditsBox'); b.hidden = !b.hidden; $('btnCredits').setAttribute('aria-expanded', String(!b.hidden)); });
   $('settings').addEventListener('click', e => { if (e.target === $('settings')) $('settings').hidden = true; });
   const stg = $('menuStage'); let dragX = 0, dragId = null;      // drag the showroom to turn the car by hand
   stg.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; dragId = e.pointerId; dragX = rot.on ? e.clientY : e.clientX; show.drag = true; try { stg.setPointerCapture(e.pointerId); } catch (x) { /* ignore */ } });
