@@ -3333,7 +3333,7 @@ let raceCoins = 0;         // coins earned in the current race (kills + finishin
 function rkHit(c, by) {
   if (c.shieldT > 0) { if (c === player) toast('Shield saved you!', 800); return; }
   c.hp--;
-  if (c.hp > 0) { rkBoom(c, 3); c.vx *= .6; c.vz *= .6; if (c === player) toast('Rocket hit!', 800); return; }
+  if (c.hp > 0) { rkBoom(c, 3); if (c === player) toast('Rocket hit!', 800); return; }   // a rocket hit costs one energy point and shows the blast, it no longer slows the car down
   rkBoom(c, 9); rkShatter(c); c.deadT = 3; c.vx = c.vz = c.vf = c.vl = c.speed = 0; if (c !== player && by === player) { addCoins(KILL_REWARD); raceCoins += KILL_REWARD; toast(c.name + ' destroyed!  +' + KILL_REWARD + ' coins', 1800); }
   else toast(c === player ? 'Destroyed! Rebuilding…' : c.name + ' destroyed!', 1400);
 }
