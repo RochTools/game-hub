@@ -2075,7 +2075,9 @@ function buildSnowfall() {
   pts.frustumCulled = false; pts.renderOrder = 3; scene.add(pts); SNOWF.pts = pts;
 }
 function updateSnowfall(dt) {
-  const P = SNOWF.pts; if (!P) return;
+  const P = SNOWF.pts; if (!P || state === 'menu') return;   // no snow work in the garage / road select
+  SNOWF.acc = (SNOWF.acc || 0) + dt; if ((SNOWF.f = (SNOWF.f || 0) + 1) & 1) return;   // every second frame is plenty for slow flakes
+  dt = SNOWF.acc; SNOWF.acc = 0;
   const a = P.geometry.attributes.position, p = a.array, n = SNOWF.n, vy = SNOWF.vy, ph = SNOWF.ph, t = performance.now() / 1000;
   camera.getWorldDirection(_nd);
   P.position.set(camera.position.x + _nd.x * 40, camera.position.y - 4, camera.position.z + _nd.z * 40);   // the cloud sits in front of the camera, where it is seen
@@ -2089,6 +2091,8 @@ function updateNight(dt) {
   if (!NIGHT.on || !NIGHT.lvl) return;
   const L = NIGHT.lamps, n = L.length, lvl = NIGHT.lvl, w = NIGHT.w, dist = NIGHT.d, slot = NIGHT.slot, pool = NIGHT.pool, menu = state === 'menu';
   NIGHT.sky.position.copy(camera.position);
+  NIGHT.acc = (NIGHT.acc || 0) + dt; if ((NIGHT.f = (NIGHT.f || 0) + 1) & 1) return;   // the lamp check runs every second frame (the fades use the time of both)
+  dt = NIGHT.acc; NIGHT.acc = 0;
   camera.getWorldDirection(_nd); let fx = _nd.x, fz = _nd.z; const fl = Math.hypot(fx, fz) || 1; fx /= fl; fz /= fl;
   const cx = camera.position.x, cz = camera.position.z, R = Math.min(scene.fog.far * .95, 1000);   // lamps farther than ~1 km are only specks inside the fog
   const hf = Math.atan(Math.tan(camera.fov * Math.PI / 360) * camera.aspect), cosH = Math.cos(Math.min(1.5, hf + .22));   // half of the view width + a little margin
@@ -2526,13 +2530,31 @@ function updateScenery(dt, t) {
   if (SC.lavaTex) { SC.lavaTex.offset.y -= dt * .05; SC.lavaTex.offset.x += dt * .01; }
   const p = scenP;
   // distance culling: a tree cell farther than the fog distance (or the low-end draw limit) is not drawn at all
-  const drawFar = Math.min(scene.fog.far, LOW_END ? 1400 : 1e9), cx = camera.position.x, cz = camera.position.z;
-  for (const tc of SC.treeCells) tc.mesh.visible = Math.hypot(tc.x - cx, tc.z - cz) - tc.r < drawFar;
-  { const tFar = scene.fog.far * 1.1; for (const tc of TRACKW.chunks) tc.mesh.visible = Math.hypot(tc.x - cx, tc.z - cz) - tc.r < tFar; }   // track chunks beyond the fog
+  if ((SC.cullF = (SC.cullF || 0) + 1) % 3 === 0) {      // the distance checks change slowly: every third frame is enough
+    const drawFar = Math.min(scene.fog.far, LOW_END ? 1400 : 1e9), cx = camera.position.x, cz = camera.position.z;
+    for (const tc of SC.treeCells) tc.mesh.visible = Math.hypot(tc.x - cx, tc.z - cz) - tc.r < drawFar;
+    { const tFar = scene.fog.far * 1.1; for (const tc of TRACKW.chunks) tc.mesh.visible = Math.hypot(tc.x - cx, tc.z - cz) - tc.r < tFar; }   // track chunks beyond the fog
+  }
   for (const o of SC.boulders) {
     boulderPos(o.b, track, t, p); o.mesh.position.set(p.x, o.b.r * .95, p.z);
     o.mesh.rotation.x = t * 2.2 * (o.b.w > 0 ? 1 : -1); o.mesh.rotation.z = Math.cos(o.b.w * t + o.b.ph) * 1.5;
   }
+}
+
+// ======================= effect culling: far away / out-of-view effects are not made at all =======================
+// FXV is refreshed once per frame from the camera. fxSee(x, z, maxDist) is true for a spot that is near the camera, or in front of it and inside its view cone.
+const FXV = { x: 0, z: 0, fx: 0, fz: 1, ready: false }, _fv = new THREE.Vector3();
+function fxRefresh() {
+  camera.getWorldDirection(_fv); const l = Math.hypot(_fv.x, _fv.z) || 1;
+  FXV.x = camera.position.x; FXV.z = camera.position.z; FXV.fx = _fv.x / l; FXV.fz = _fv.z / l; FXV.ready = true;
+}
+function fxSee(x, z, maxD) {
+  if (!FXV.ready) return true;
+  const dx = x - FXV.x, dz = z - FXV.z, d2 = dx * dx + dz * dz;
+  if (d2 > maxD * maxD) return false;
+  if (d2 < 900) return true;                           // closer than 30 m: always (also just behind the camera)
+  const ah = dx * FXV.fx + dz * FXV.fz;
+  return ah > 0 && ah * ah > d2 * .16;                 // in front, inside ~66 degrees to each side
 }
 
 // ======================= smoke / dust / fire / nitro particles (pooled) =======================
@@ -2548,6 +2570,8 @@ function initSmoke() {
 }
 // kind: 0 tyre smoke, 1 dust, 2 fire, 3 nitro flame
 function emitSmoke(x, y, z, kind) {
+  if (!fxSee(x, z, 110)) return;   // nobody would see this puff: no particle, no work
+  smoke.any = true;
   const i = smoke.head; smoke.head = (smoke.head + 1) % SMOKE_N;
   smoke.pos[i * 3] = x + (Math.random() - .5) * .6; smoke.pos[i * 3 + 1] = y; smoke.pos[i * 3 + 2] = z + (Math.random() - .5) * .6;
   smoke.vel[i * 3] = (Math.random() - .5) * 1.2; smoke.vel[i * 3 + 1] = .8 + Math.random() * .8; smoke.vel[i * 3 + 2] = (Math.random() - .5) * 1.2;
@@ -2560,6 +2584,7 @@ function emitSmoke(x, y, z, kind) {
   c[i * 4 + 3] = smoke.a0[i];
 }
 function updateSmoke(dt) {
+  if (!smoke.any && !smoke.dirty) return;   // nothing emitted and nothing alive: skip the whole loop
   let alive = 0;
   for (let i = 0; i < SMOKE_N; i++) {
     if (smoke.life[i] <= 0) continue;
@@ -2568,6 +2593,7 @@ function updateSmoke(dt) {
     smoke.pos[i * 3] += smoke.vel[i * 3] * dt; smoke.pos[i * 3 + 1] += smoke.vel[i * 3 + 1] * dt; smoke.pos[i * 3 + 2] += smoke.vel[i * 3 + 2] * dt;
     smoke.col[i * 4 + 3] = smoke.life[i] * smoke.a0[i];
   }
+  smoke.any = alive > 0;
   smoke.points.visible = alive > 0 || smoke.dirty;   // nothing to draw or upload while no particles are alive
   smoke.dirty = alive > 0;
   if (smoke.points.visible) { smoke.points.geometry.attributes.position.needsUpdate = true; smoke.points.geometry.attributes.color.needsUpdate = true; }
@@ -2844,6 +2870,8 @@ function rkFire(c) {
   if (c === player || to === player) rkWhoosh();
 }
 function rkBoom(c, size) {
+  const bp = vis[racers.indexOf(c)].root.position;
+  if (!fxSee(bp.x, bp.z, 260)) { if (Math.hypot(c.x - player.x, c.z - player.z) < 120) { playBuf(size > 5 ? 'blast' : 'crash', 1); } return; }   // out of sight: the sound only, no fireball mesh
   const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 10), new THREE.MeshBasicMaterial({ color: '#ff8a10', transparent: true, depthWrite: false }));
   const v = vis[racers.indexOf(c)].root.position; mesh.position.set(v.x, v.y + 1, v.z); scene.add(mesh); RK.booms.push({ mesh, t: 0, size });
   if (Math.hypot(c.x - player.x, c.z - player.z) < 120) { playBuf(size > 5 ? 'blast' : 'crash', 1); shake = Math.max(shake, size / 10); }
@@ -2853,7 +2881,9 @@ RK.bits = [];
 const rkBox = new THREE.BoxGeometry(1, 1, 1), rkTyre = new THREE.CylinderGeometry(.75, .75, .6, 14), rkBall = new THREE.SphereGeometry(1, 10, 8);
 const rkParts = ['#c91420', '#3b2a9a', '#2b2f36', '#aab2bd', '#ff7a00'].map(rkMat), rkBlack = rkMat('#14161a');
 function rkShatter(c) {
-  const p = vis[racers.indexOf(c)].root.position, rnd = (a, b) => a + Math.random() * (b - a);
+  const p = vis[racers.indexOf(c)].root.position;
+  if (!fxSee(p.x, p.z, 220)) return;   // a wreck nobody can see does not need 40 flying meshes
+  const rnd = (a, b) => a + Math.random() * (b - a);
   const add = (mesh, o) => { mesh.position.set(p.x + rnd(-1, 1), p.y + rnd(.6, 1.8), p.z + rnd(-1, 1)); scene.add(mesh); RK.bits.push({ mesh, t: 0, floor: p.y + .3, ...o }); };
   const fly = (side, up) => ({ vx: c.vx * .5 + rnd(-side, side), vy: rnd(up * .4, up), vz: c.vz * .5 + rnd(-side, side), sx: rnd(-9, 9), sz: rnd(-9, 9), life: rnd(2.2, 3) });
   for (let i = 0; i < 26; i++) { const m = new THREE.Mesh(rkBox, rkParts[i % rkParts.length]); m.scale.set(rnd(.25, 1.3), rnd(.12, .5), rnd(.25, 1.1)); add(m, fly(11, 15)); }
@@ -3167,6 +3197,7 @@ function drawFx(t, on) {
   const g = fxc.g; if (!g) return;
   const sf = clamp(player.speed / PARAMS.vmax, 0, 1.3), inten = on ? clamp((sf - .6) / .4, 0, 1) * .8 + fovBoost * .55 : 0, fl = 0;
   if (inten < .02 && fl < .01) { if (!fxc.clear) { g.clearRect(0, 0, fxc.w, fxc.h); fxc.clear = true; } return; }
+  if (!fxc.clear && ((fxc.n = (fxc.n || 0) + 1) & 1)) return;   // the speed lines are redrawn every second frame (the old picture stays on the canvas)
   fxc.clear = false; g.clearRect(0, 0, fxc.w, fxc.h);
   const w = fxc.w, h = fxc.h, cx = w / 2, cy = h * .47, R = Math.hypot(w, h) / 2, boost = player.boosting;
   if (inten >= .02) {
@@ -3451,7 +3482,7 @@ function frame(now) {
   }
   if (audio.ctx && (now | 0) % 4 === 0) audioKeepAlive();
   if (paused) { if (renderOnce <= 0) return; renderOnce--; }
-  updateCamera(raw, now / 1000);
+  updateCamera(raw, now / 1000); fxRefresh();
   const inMenu = state === 'menu';   // the menu is a live showcase: the rivals step out of the picture and the platform appears
   if (stage) { stage.visible = inMenu; if (inMenu) { stage.position.set(player.x, gyP, player.z); stage.rotation.y = show.spin; } }
   const carFar = scene.fog.far + 80;   // a rival farther away than the fog is not drawn (it would be a fog-coloured speck)
@@ -3488,7 +3519,7 @@ async function boot() {
   renderer.compile(scene, camera);
   await bootStep(100, 'Ready to race');
   window.__tdBooted = true;
-  if (location.hash === '#debug') window.__td = { scene, camera, renderer, racers, track, HZ, get vis() { return vis; }, get state() { return state; }, setCar, startCountdown, setCamera, setTrack, simStep, settings, finishRace, addCoins, wallet, player, rkHit, racers, frameNow: frame, audio, NIGHT, updateNight };
+  if (location.hash === '#debug') window.__td = { scene, camera, renderer, racers, track, HZ, get vis() { return vis; }, get state() { return state; }, setCar, startCountdown, setCamera, setTrack, simStep, settings, finishRace, addCoins, wallet, player, rkHit, racers, frameNow: frame, audio, NIGHT, updateNight, fxSee, FXV, emitSmoke, smoke };
   showSheet('menu'); setView(store.get('startView', '') === 'roads' ? 'roads' : 'garage'); store.set('startView', '');
   bootUi.root.classList.add('done');
   setTimeout(() => { bootUi.root.remove(); }, 500);
