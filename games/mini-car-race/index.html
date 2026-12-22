@@ -2829,7 +2829,7 @@ function resetRace() {
     c.lapsDone = 0; c.lapStart = 0; c.lapTimes = []; c.finished = false; c.finishTime = 0; c.throttleLevel = 0; c.stuck = 0; c.nitro = 100; c.laneNow = slotLat;
     if (k === 0) { c.vmaxScale = M.top; c.accScale = M.acc; } else { c.base = AI_CFG[k - 1].skill; c.vmaxScale = c.base; c.accScale = 1; }
   });
-  finishList.length = 0; raceT = 0; simT = 0; topSpeed = 0; fovBoost = 0; shake = 0;
+  finishList.length = 0; raceT = 0; simT = 0; topSpeed = 0; fovBoost = 0; shake = 0; camPull = camAcc = camSpPrev = 0;
   vis.forEach(v => { v.prevVf = 0; });
   camH = player.h; tv.ready = false;
   vis.forEach((v, k) => applyVisuals(racers[k], v, 0.016));
@@ -2987,6 +2987,7 @@ simStep.hit = false;
 const CAMS = [{ id: 'chase', name: 'Chase' }, { id: 'hood', name: 'Hood' }, { id: 'bumper', name: 'Bumper' }, { id: 'high', name: 'High chase' }, { id: 'drone', name: 'Drone' }, { id: 'tv', name: 'TV broadcast' }];
 const camPos = new THREE.Vector3(), camLook = new THREE.Vector3(), tPos = new THREE.Vector3(), tLook = new THREE.Vector3();
 let camH = 0, camSteer = 0, gySm = 0, camTransit = 0, fovNow = 60, fovBoost = 0, shake = 0, camCut = false;
+let camPull = 0, camAcc = 0, camSpPrev = 0;   // chase camera: how far it has dropped back because of speed, and the smoothed acceleration
 const tv = { pos: new THREE.Vector3(), idx: 0, side: 1, ready: false };
 function setCamera(i) {
   settings.cam = ((i % CAMS.length) + CAMS.length) % CAMS.length; store.set('cam', settings.cam);
@@ -3010,7 +3011,13 @@ function updateCamera(dt, t) {
     camSteer += (c.steer - camSteer) * (1 - Math.exp(-dt * 3));   // the look-ahead sway follows the wheel softly, never snaps
     const fx = Math.sin(camH), fz = Math.cos(camH), cam = MODEL_BY[settings.car].cam, cc = MODEL_BY[settings.car].chase || { d: 0, h: 0 };
     if (mode === 'chase') {
-      const dist = 4.6 + cc.d + sf * 1.4 + fovBoost * .7 + 0.8;   // +0.8: pulled back a little for the bigger cars   // v32: closer still (was 6.2 / 2.0 / 1.0); the trucks are taller, so cc lifts and pulls back
+      // The faster the car goes, the further the camera stays behind it: the car pulls ahead in the picture. The pull follows the speed slowly
+      // (so it lags when you accelerate and comes back when you brake), plus a little extra kick while the speed is rising fast.
+      const spN = clamp(c.speed / PARAMS.vmax, 0, 1.45), dts = Math.max(dt, 1e-3);
+      camAcc += (clamp((c.speed - camSpPrev) / dts, -60, 60) - camAcc) * (1 - Math.exp(-dts * 3)); camSpPrev = c.speed;
+      const pullTo = spN * 3.6 + fovBoost * 2.2 + clamp(camAcc * .07, -.8, 2.2);
+      camPull += (pullTo - camPull) * (1 - Math.exp(-dts * 1.7));
+      const dist = 4.6 + cc.d + camPull + 0.8;   // +0.8: pulled back a little for the bigger cars   // v32: closer still (was 6.2 / 2.0 / 1.0); the trucks are taller, so cc lifts and pulls back
       tPos.set(c.rx - fx * dist, 2.05 + cc.h * CAR_BOOST - sf * .15 + .25, c.rz - fz * dist); tLook.set(c.rx + fx * 6 - fz * camSteer * 1.2, 1.3 + cc.h * .45, c.rz + fz * 6 + fx * camSteer * 1.2); tf = 60 + sf * 22;
     } else if (mode === 'high') {
       const dist = 15 + sf * 4.5; tPos.set(c.rx - fx * dist, 8 + sf * 3, c.rz - fz * dist); tLook.set(c.rx + fx * 12, 1.0, c.rz + fz * 12); tf = 58 + sf * 18;
