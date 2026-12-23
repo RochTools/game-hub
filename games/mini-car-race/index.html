@@ -3015,10 +3015,10 @@ function updateCamera(dt, t) {
       // (so it lags when you accelerate and comes back when you brake), plus a little extra kick while the speed is rising fast.
       const spN = clamp(c.speed / PARAMS.vmax, 0, 1.45), dts = Math.max(dt, 1e-3);
       camAcc += (clamp((c.speed - camSpPrev) / dts, -60, 60) - camAcc) * (1 - Math.exp(-dts * 3)); camSpPrev = c.speed;
-      const pullTo = spN * 3.6 + fovBoost * 2.2 + clamp(camAcc * .07, -.8, 2.2);
+      const pullTo = spN * 1.7 + fovBoost * 1.0 + clamp(camAcc * .035, -.5, 1.2);   // v33: gentler (the car was getting too far away)
       camPull += (pullTo - camPull) * (1 - Math.exp(-dts * 1.7));
       const dist = 4.6 + cc.d + camPull + 0.8;   // +0.8: pulled back a little for the bigger cars   // v32: closer still (was 6.2 / 2.0 / 1.0); the trucks are taller, so cc lifts and pulls back
-      tPos.set(c.rx - fx * dist, 2.05 + cc.h * CAR_BOOST - sf * .15 + .25, c.rz - fz * dist); tLook.set(c.rx + fx * 6 - fz * camSteer * 1.2, 1.3 + cc.h * .45, c.rz + fz * 6 + fx * camSteer * 1.2); tf = 60 + sf * 22;
+      tPos.set(c.rx - fx * dist, 3.4 + cc.h * CAR_BOOST - sf * .2, c.rz - fz * dist); tLook.set(c.rx + fx * 4.5 - fz * camSteer * 1.2, 1.0 + cc.h * .45, c.rz + fz * 4.5 + fx * camSteer * 1.2);   // v33: camera higher, looking a bit more down at the car tf = 60 + sf * 22;
     } else if (mode === 'high') {
       const dist = 15 + sf * 4.5; tPos.set(c.rx - fx * dist, 8 + sf * 3, c.rz - fz * dist); tLook.set(c.rx + fx * 12, 1.0, c.rz + fz * 12); tf = 58 + sf * 18;
     } else if (mode === 'hood') {
@@ -3026,7 +3026,7 @@ function updateCamera(dt, t) {
     } else if (mode === 'bumper') {
       tPos.set(c.rx + fx * cam.bumper[0] * CAR_BOOST, cam.bumper[1] * CAR_BOOST, c.rz + fz * cam.bumper[0] * CAR_BOOST); tLook.set(c.rx + fx * 40, cam.bumper[1] * CAR_BOOST + .2, c.rz + fz * 40); tf = 82 + sf * 10; hard = true;
     } else if (mode === 'drone') {
-      tPos.set(c.rx - fx * 12, 48 + sf * 28, c.rz - fz * 12); tLook.set(c.rx + fx * 14, 0, c.rz + fz * 14); tf = 50 + sf * 12;
+      tPos.set(c.rx - fx * 8, 27 + sf * 10, c.rz - fz * 8); tLook.set(c.rx + fx * 11, 0, c.rz + fz * 11); tf = 52 + sf * 10;   // v33: drone camera closer (was 48 + 28 high)
     } else {      // TV: a fixed trackside camera that is re-planted further down the road whenever the car has passed it
       const N = track.N;
       let need = !tv.ready;
