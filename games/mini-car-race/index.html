@@ -681,10 +681,10 @@ const LOW_END = isTouch && ((navigator.deviceMemory || 8) <= 4 || (navigator.har
 // MSAA is wasted on dense screens (the pixel ratio already hides the jaggies) and costs a lot of fill rate
 // v35: MSAA on every device but weak ones (phones render at ~1.25x of a 2.6-3x screen, so without it edges are jagged)
 const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: !isTouch && !LOW_END, powerPreference: 'high-performance' });   // alpha: the showroom is drawn over a CSS backdrop   // phones: no MSAA (the high pixel ratio already hides jaggies, MSAA costs a lot of fill rate)
-let dprMax = isTouch ? 3.5 : 3.75, dpr = isTouch ? 3.0 : dprMax, dprCeil = dprMax;   // phones start sharp (3x); if the frame rate drops, the adaptive code lowers it, never below DPR_MIN
+let dprMax = Math.min(window.devicePixelRatio || 1, LOW_END ? 1.5 : 2), dpr = dprMax, dprCeil = dprMax;   // phones start sharp (3x); if the frame rate drops, the adaptive code lowers it, never below DPR_MIN
  // v40: gameplay starts at 1.3x, adaptive ceiling up to 1.6x on touch
 renderer.setPixelRatio(dpr);
-const DPR_MIN = isTouch ? 1.5 : 3.0; // phones: the floor is 1.5x
+const DPR_MIN = Math.min(dprMax, isTouch ? 1.25 : 1); // phones: the floor is 1.5x
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.0;
 
@@ -2677,6 +2677,7 @@ function setTrack(id) {      // the other circuit is never loaded alongside this
 // ======================= rockets, shield, energy =======================
 const RK = { picks: [], shots: [], booms: [], keys: ['r', 's', 'e'] };
 const rkMat = col => new THREE.MeshBasicMaterial({ color: col });
+function rkFree(obj) { obj.traverse(m => { if (m.isMesh) { m.geometry.dispose(); m.material.dispose(); } }); }   // free GPU memory of one-off meshes
 function rkRocket() {
   const g = new THREE.Group(), add = (geo, col, z) => { const m = new THREE.Mesh(geo, rkMat(col)); m.rotation.x = Math.PI / 2; m.position.z = z; g.add(m); };
   add(new THREE.CylinderGeometry(.28, .28, 1.5, 10), '#e8edf2', 0); add(new THREE.ConeGeometry(.28, .6, 10), '#e0252f', 1.05); add(new THREE.ConeGeometry(.24, .9, 8), '#ffb020', -1.15);
@@ -2685,15 +2686,32 @@ function rkRocket() {
 for (let km = 0; km < 13; km++) {   // one rocket pack per km; a shield or an energy pack every third km
   const put = (type, m, lat) => {
     const i = Math.min(track.N - 2, Math.round(track.startIdx + m / track.ds)); let o;
-    if (type === 'r') { o = rkRocket(); o.rotation.x = -Math.PI / 2; o.scale.setScalar(1.5); }
+    if (type === 'r') { o = new THREE.Group(); for (const dx of [-.8, 0, .8]) { const r = rkRocket(); r.rotation.x = -Math.PI / 2; r.position.x = dx; o.add(r); } o.scale.setScalar(1.4); }   // the pickup shows all three rockets
     else if (type === 's') o = new THREE.Mesh(new THREE.TorusGeometry(1, .28, 10, 24), rkMat('#35c8ff'));
     else { o = new THREE.Group(); for (const [w, h] of [[2, .6], [.6, 2]]) o.add(new THREE.Mesh(new THREE.BoxGeometry(w, h, .6), rkMat('#38e060'))); }
     const g = new THREE.Group(); g.add(o); g.position.set(track.x[i] + track.nx[i] * lat, trkY[i] + 2, track.z[i] + track.nz[i] * lat); scene.add(g);
     RK.picks.push({ type, mesh: g, taken: new Set() });
   };
-  put('r', 500 + km * 1000, [0, 4, -4][km % 3]);
+  if (km % 2 === 0) put('r', 500 + km * 1000, [0, 4, -4][km % 3]);   // one rocket pickup every 2 km
   if (km % 3 === 1) put('s', 850 + km * 1000, -3);
   if (km % 3 === 2) put('e', 850 + km * 1000, 3);
+}
+// roadside posts every 12 m: something close that rushes past, so speed can be felt (one instanced mesh per 480 m, so off-screen ones are skipped)
+{
+  const geo = new THREE.BoxGeometry(.3, 1.3, .3), mat = new THREE.MeshBasicMaterial(), m4 = new THREE.Matrix4(), red = new THREE.Color('#e0252f'), white = new THREE.Color('#f4f4f4');
+  const step = Math.max(1, Math.round(12 / track.ds)), per = 40;
+  for (let a = 0; a < track.N; a += step * per) {
+    const posts = new THREE.InstancedMesh(geo, mat, per * 2); let n = 0;
+    for (let j = 0; j < per; j++) {
+      const i = a + j * step; if (i >= track.N) break;
+      for (const side of [-1, 1]) {
+        const lat = side * (track.hw[i] - .2);
+        posts.setMatrixAt(n, m4.makeTranslation(track.x[i] + track.nx[i] * lat, trkY[i] + .65, track.z[i] + track.nz[i] * lat));
+        posts.setColorAt(n++, (i / step) % 2 ? red : white);
+      }
+    }
+    posts.count = n; scene.add(posts);
+  }
 }
 const rkRing = new THREE.Mesh(new THREE.TorusGeometry(1.5, .12, 8, 4), new THREE.MeshBasicMaterial({ color: '#ff2020', depthTest: false })); rkRing.renderOrder = 9; rkRing.visible = false; scene.add(rkRing);
 const rkBubbles = racers.map(() => { const m = new THREE.Mesh(new THREE.SphereGeometry(3.2, 16, 12), new THREE.MeshBasicMaterial({ color: '#35c8ff', transparent: true, opacity: .25, depthWrite: false })); m.visible = false; scene.add(m); return m; });
@@ -2705,9 +2723,9 @@ for (const [id, fn] of [['tRocket', rkFire], ['tShield', rkShield]]) $(id).addEv
 addEventListener('keydown', e => { if (e.repeat || paused) return; if (e.code === 'KeyF') rkFire(player); if (e.code === 'KeyG') rkShield(player); });
 
 function rkReset() {
-  for (const c of racers) { c.hp = 5; c.ammo = 0; c.shields = 0; c.shieldT = 0; c.deadT = 0; c.fireT = 4 + Math.random() * 3; }
+  for (const c of racers) { c.hp = 5; c.ammo = 0; c.shields = 0; c.shieldT = 0; c.deadT = 0; c.fireT = 8 + Math.random() * 4; }
   for (const p of RK.picks) p.taken.clear();
-  for (const list of [RK.shots, RK.booms, RK.bits || []]) { for (const o of list) scene.remove(o.mesh); list.length = 0; }
+  for (const list of [RK.shots, RK.booms, RK.bits || []]) { for (const o of list) { scene.remove(o.mesh); if (list !== RK.bits) rkFree(o.mesh); else if (o.puff) o.mesh.material.dispose(); } list.length = 0; }
 }
 const rkAlive = c => !(c.deadT > 0 || c.ghostT > 0 || c.finished);
 function rkTarget(c) {   // nearest car in front, inside the view cone
@@ -2789,13 +2807,13 @@ function rkStep(dt) {
       if (p.type === 'r') c.ammo = 3; else if (p.type === 's') c.shields = 1; else c.hp = 5;
       if (c === player) { toast(p.type === 'r' ? '3 rockets!' : p.type === 's' ? 'Shield ready!' : 'Energy full!', 900); beep(880, .15); }
     }
-    if (c !== player && (c.fireT -= dt) <= 0) { rkFire(c); c.fireT = 2.5 + Math.random() * 3; }   // rivals shoot at anyone ahead of them
+    if (c !== player && (c.fireT -= dt) <= 0) { rkFire(c); c.fireT = 7 + Math.random() * 5; }   // rivals shoot at anyone ahead of them
   }
   for (let i = RK.shots.length - 1; i >= 0; i--) {
     const q = RK.shots[i], dx = q.to.x - q.x, dz = q.to.z - q.z, d = Math.hypot(dx, dz), step = q.speed * dt;
     if (q.to !== player && d < 40) rkShield(q.to);
     q.life -= dt; const hit = d <= step + 2;
-    if (hit || q.life <= 0 || !rkAlive(q.to)) { if (hit && rkAlive(q.to)) rkHit(q.to, q.from); scene.remove(q.mesh); RK.shots.splice(i, 1); continue; }
+    if (hit || q.life <= 0 || !rkAlive(q.to)) { if (hit && rkAlive(q.to)) rkHit(q.to, q.from); scene.remove(q.mesh); rkFree(q.mesh); RK.shots.splice(i, 1); continue; }
     q.x += dx / d * step; q.z += dz / d * step; q.mesh.rotation.y = Math.atan2(dx, dz);
   }
 }
@@ -2807,7 +2825,7 @@ function rkDraw(dt, t) {
   for (const q of RK.shots) { const a = vis[racers.indexOf(q.to)].root.position; q.mesh.position.set(q.x, a.y + 1.2, q.z); }
   for (let i = RK.booms.length - 1; i >= 0; i--) {
     const b = RK.booms[i]; b.t += dt; const k = b.t / .6;
-    if (k >= 1) { scene.remove(b.mesh); RK.booms.splice(i, 1); continue; }
+    if (k >= 1) { scene.remove(b.mesh); rkFree(b.mesh); RK.booms.splice(i, 1); continue; }
     b.mesh.scale.setScalar(.5 + b.size * k); b.mesh.material.opacity = 1 - k;
   }
   const to = on && player.ammo > 0 ? rkTarget(player) : null; rkRing.visible = !!to;
@@ -3018,7 +3036,8 @@ function updateCamera(dt, t) {
       const pullTo = spN * 1.7 + fovBoost * 1.0 + clamp(camAcc * .035, -.5, 1.2);   // v33: gentler (the car was getting too far away)
       camPull += (pullTo - camPull) * (1 - Math.exp(-dts * 1.7));
       const dist = 4.6 + cc.d + camPull + 0.8;   // +0.8: pulled back a little for the bigger cars   // v32: closer still (was 6.2 / 2.0 / 1.0); the trucks are taller, so cc lifts and pulls back
-      tPos.set(c.rx - fx * dist, 3.4 + cc.h * CAR_BOOST - sf * .2, c.rz - fz * dist); tLook.set(c.rx + fx * 4.5 - fz * camSteer * 1.2, 1.0 + cc.h * .45, c.rz + fz * 4.5 + fx * camSteer * 1.2);   // v33: camera higher, looking a bit more down at the car tf = 60 + sf * 22;
+      tPos.set(c.rx - fx * dist, 2.8 + cc.h * CAR_BOOST - sf * .2, c.rz - fz * dist); tLook.set(c.rx + fx * 4.5 - fz * camSteer * 1.2, 1.0 + cc.h * .45, c.rz + fz * 4.5 + fx * camSteer * 1.2);   // v33: camera higher, looking a bit more down at the car
+      tf = 62 + sf * 22;   // view widens with speed
     } else if (mode === 'high') {
       const dist = 15 + sf * 4.5; tPos.set(c.rx - fx * dist, 8 + sf * 3, c.rz - fz * dist); tLook.set(c.rx + fx * 12, 1.0, c.rz + fz * 12); tf = 58 + sf * 18;
     } else if (mode === 'hood') {
@@ -3062,7 +3081,7 @@ function initFx() { fxc.cv = $('fx'); fxc.g = fxc.cv.getContext('2d'); resizeFx(
 function resizeFx() { if (!fxc.cv) return; const vs = vpSize(); fxc.w = fxc.cv.width = Math.max(2, Math.ceil(vs[0] / 2)); fxc.h = fxc.cv.height = Math.max(2, Math.ceil(vs[1] / 2)); fxc.clear = true; }
 function drawFx(t, on) {
   const g = fxc.g; if (!g) return;
-  const sf = clamp(player.speed / PARAMS.vmax, 0, 1.45), inten = on ? clamp((sf - .4) / .5, 0, 1) * .9 + clamp(sf - 1, 0, .45) * .5 + fovBoost * .55 : 0, fl = 0;
+  const sf = clamp(player.speed / PARAMS.vmax, 0, 1.45), inten = on ? clamp((sf - .3) / .5, 0, 1) * .9 + clamp(sf - 1, 0, .45) * .5 + fovBoost * .55 : 0, fl = 0;
   if (inten < .02 && fl < .01) { if (!fxc.clear) { g.clearRect(0, 0, fxc.w, fxc.h); fxc.clear = true; } return; }
   if (!fxc.clear && ((fxc.n = (fxc.n || 0) + 1) & 1)) return;   // the speed lines are redrawn every second frame (the old picture stays on the canvas)
   fxc.clear = false; g.clearRect(0, 0, fxc.w, fxc.h);
