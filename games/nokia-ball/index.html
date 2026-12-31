@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Red Ball</title>
-<meta name="claude:search" content="A 3D side-scrolling bouncing ball platform game, nine levels chosen from a home screen. Roll and jump a red ball, collect coins, avoid spikes and water, and reach the goal flag. Touch buttons or arrow keys. English interface, similar to classic phone bounce games.">
+<meta name="claude:search" content="A 3D side-scrolling bouncing ball platform game, ten levels chosen from a home screen. Roll and jump a red ball, collect coins, avoid spikes and water, and reach the goal flag. Touch buttons or arrow keys. English interface, similar to classic phone bounce games.">
 <style>
 :root{color-scheme:light;--sky:#8fd3ff;--ink:#102a43;--card:#fff}
 @media(prefers-color-scheme:dark){:root{color-scheme:dark;--ink:#f0f4f8;--card:#102a43}}
@@ -41,7 +41,7 @@ canvas{position:fixed;inset:0;display:block}
 <div id="g"><div id="hud" dir="ltr">Loading…</div>
 <button id="lv" aria-label="Home"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M12 3l10 9h-3v9h-5v-6h-4v6H5v-9H2z"/></svg></button>
 <button class="b" id="l" aria-label="Left"><svg viewBox="0 0 24 24" width="34" height="34" fill="currentColor" aria-hidden="true"><path d="M16 4v16L4 12z"/></svg></button><button class="b" id="r" aria-label="Right"><svg viewBox="0 0 24 24" width="34" height="34" fill="currentColor" aria-hidden="true"><path d="M8 4v16l12-8z"/></svg></button><button class="b" id="j" aria-label="Jump"><svg viewBox="0 0 24 24" width="34" height="34" fill="currentColor" aria-hidden="true"><path d="M12 3l9 10h-5v8H8v-8H3z"/></svg></button>
-<div id="home"><img id="logo" alt="Nokia Ball" src="images/logo.webp"><div id="cards"><button class="card" data-n="0" aria-label="Level 1"><img alt="" src="images/level1.webp"></button><button class="card" data-n="1" aria-label="Level 2"><img alt="" src="images/level2.webp"></button><button class="card" data-n="2" aria-label="Level 3"><img alt="" src="images/level3.webp"></button><button class="card" data-n="3" aria-label="Level 4"><img alt="" src="images/level4.webp"></button><button class="card" data-n="4" aria-label="Level 5"><img alt="" src="images/level5.webp"></button><button class="card" data-n="5" aria-label="Level 6"><img alt="" src="images/level6.webp"></button><button class="card" data-n="6" aria-label="Level 7"><img alt="" src="images/level7.webp"></button><button class="card" data-n="7" aria-label="Level 8"><img alt="" src="images/level8.webp"></button><button class="card" data-n="8" aria-label="Level 9"><img alt="" src="images/level9.webp"></button></div></div>
+<div id="home"><img id="logo" alt="Nokia Ball" src="images/logo.webp"><div id="cards"><button class="card" data-n="0" aria-label="Level 1"><img alt="" src="images/level1.webp"></button><button class="card" data-n="1" aria-label="Level 2"><img alt="" src="images/level2.webp"></button><button class="card" data-n="2" aria-label="Level 3"><img alt="" src="images/level3.webp"></button><button class="card" data-n="3" aria-label="Level 4"><img alt="" src="images/level4.webp"></button><button class="card" data-n="4" aria-label="Level 5"><img alt="" src="images/level5.webp"></button><button class="card" data-n="5" aria-label="Level 6"><img alt="" src="images/level6.webp"></button><button class="card" data-n="6" aria-label="Level 7"><img alt="" src="images/level7.webp"></button><button class="card" data-n="7" aria-label="Level 8"><img alt="" src="images/level8.webp"></button><button class="card" data-n="8" aria-label="Level 9"><img alt="" src="images/level9.webp"></button><button class="card" data-n="9" aria-label="Level 10"><img alt="" src="images/level10.webp"></button></div></div>
 <div id="msg" dir="ltr" hidden><p id="mt"></p><button id="again">Play again</button></div></div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
@@ -107,7 +107,15 @@ const L=[
  movers:[{name:'Mover_1',x:32,top:4.15,amp:2.5,speed:.6,half:1.5},{name:'Mover_2',x:41.5,top:4.55,amp:1,speed:.9,half:1.5}],
  enemies:[{name:'Enemy_1',x:-.5,y:0,amp:.8},{name:'Enemy_2',x:18.5,y:1.2,amp:.8},{name:'Enemy_3',x:52.6,y:4.6,amp:.8},{name:'Enemy_4',x:73,y:5.6,amp:.9},{name:'Enemy_5',x:37,y:6.3,amp:1}],
  rocks:[1.2,-2,5.6].map((floor,k)=>({name:'FallingRock_'+(k+1),floor})),
- lasers:[[10.6,2.2],[37.6,4.6],[59.5,4.2]]}];
+ lasers:[[10.6,2.2],[37.6,4.6],[59.5,4.2]]},
+{min:-13.6,max:93.2,spawn:[-11,1],goal:92,water:[0,0],pits:[[17,30,.9],[47,51,2.8],[71,76,2.1],[86,90,3.6]],cps:[[-4,1],[9,4.2],[30.8,3],[43,5.4],[66,4],[82,5.6]],springs:[[12,3.87],[40.8,4.27],[61.8,5.27]],
+ solids:[[-14,-7,0,-3],[-4.5,0,0,-3],[0,1,.8,-3],[1,2,1.6,-3],[2,6,1.6,-3],[6,7,2.4,-3],[7,8,3.2,-3],[8,13,3.2,-3],[13,14,2.4,-3],[14,17,2,-3],[30,35,2,-3],[35,36,2.8,-3],[36,37,3.6,-3],[37,42,3.6,-3],[42,47,4.4,-3],[56,57,5.4,-3],[58,63,4.6,-3],[63,64,3.8,-3],[64,65,3,-3],[65,71,3,-3],[76,79,3,-3],[79,80,3.8,-3],[80,81,4.6,-3],[81,86,4.6,-3],[90,93.5,5.4,-3],
+  ...[[11.2,13.8,6.1],[39.8,42.6,6.5],[51,56,6.2],[60.8,63.4,7.5],[-7,-5.2,1.6],[17.9,19.7,2.6],[27.7,29.5,3],[72.3,74.1,3.4],[86.8,88.6,5.4]].map(s=>[...s,99])],
+ spikes:[[5.4,1.6],[34.6,2],[54.4,6.2],[78.4,3],[84.8,4.6]],
+ movers:[{name:'Mover_1',x:23.5,top:3,amp:5,speed:.45,half:1.1}],
+ lifts:[{name:'Mover_2',x:49,low:4.4,high:6.2,speed:.9,half:1.2}],
+ enemies:[{name:'Enemy_1',x:-2.4,y:0,amp:.8},{name:'Enemy_2',x:4,y:1.6,amp:.6},{name:'Enemy_3',x:33,y:2,amp:.6},{name:'Enemy_4',x:38.6,y:3.6,amp:.8}],
+ rocks:[3.2,3.6].map((floor,k)=>({name:'FallingRock_'+(k+1),floor}))}];
 // sounds: put these files in the sounds/ folder next to index.html
 const SND={};for(const k of ['jump','bounce','coin','spring','stomp','die','checkpoint','rock','fire','win','firework','gameover','click','music']){SND[k]=new Audio('sounds/'+k+'.mp3');SND[k].preload='auto'}
 SND.music.loop=true;SND.music.volume=.35;
@@ -157,9 +165,9 @@ function celebrate(dt){T+=dt;
   u.vel.forEach((w,k)=>{w.y-=2.5*dt;q.setXYZ(k,q.getX(k)+w.x*dt,q.getY(k)+w.y*dt,q.getZ(k)+w.z*dt)});q.needsUpdate=true;
   m.material.opacity=Math.max(0,1-u.age/1.4);if(u.age>1.4){S.remove(m);m.geometry.dispose();fx.splice(i,1)}}
  if(T>5&&$('msg').hidden){$('mt').textContent=winText;$('msg').hidden=false}}
-function start(){clearFx();if(lv)S.remove(lv);lv=models[n];S.add(lv);for(const[k,x]of Object.entries(L[n].shift||{})){const o=lv.getObjectByName(k);if(o)o.position.x=x}coins=[];time=0;S.background.set(n===8?0x070a1f:n===7?0x7fd6ff:n===6?0xf2a65a:n===5?0x4a1c14:n===4?0x2a1430:n>=2?0x1c2a5e:0x8fd3ff);(L[n].enemies||[]).forEach(e=>{const o=lv.getObjectByName(e.name);if(o)o.visible=true});lv.traverse(o=>{if(/^Coin_\d+$/.test(o.name)){o.visible=true;coins.push(o)}});
+function start(){clearFx();if(lv)S.remove(lv);lv=models[n];S.add(lv);for(const[k,x]of Object.entries(L[n].shift||{})){const o=lv.getObjectByName(k);if(o)o.position.x=x}coins=[];time=0;S.background.set(n===9?0x9fdcc0:n===8?0x070a1f:n===7?0x7fd6ff:n===6?0xf2a65a:n===5?0x4a1c14:n===4?0x2a1430:n>=2?0x1c2a5e:0x8fd3ff);(L[n].enemies||[]).forEach(e=>{const o=lv.getObjectByName(e.name);if(o)o.visible=true});lv.traverse(o=>{if(/^Coin_\d+$/.test(o.name)){o.visible=true;coins.push(o)}});
  spawn=L[n].spawn;lives=n?5:3;got=0;done=false;$('msg').hidden=true;$('home').hidden=true;music(true);$('g').classList.remove('home');respawn();cx=p.x;cy=0;hud()}
-function end(t,win){done=true;music(false);snd(win?'win':'gameover');key.l=key.r=key.j=0;$('again').textContent=win&&n<8?`Play Level ${n+2}`:'Play again';next=win&&n<8;if(win){T=0;nextBoom=0;winText=t;v.x=0;$('g').classList.add('win')}else{$('mt').textContent=t;$('msg').hidden=false}}
+function end(t,win){done=true;music(false);snd(win?'win':'gameover');key.l=key.r=key.j=0;$('again').textContent=win&&n<9?`Play Level ${n+2}`:'Play again';next=win&&n<9;if(win){T=0;nextBoom=0;winText=t;v.x=0;$('g').classList.add('win')}else{$('mt').textContent=t;$('msg').hidden=false}}
 let next=false,cx=-4,cy=0;
 $('again').onclick=()=>{if(next)play(n+1);else start()};
 function home(){music(false);clearFx();page=Math.floor(n/3);show();done=true;key.l=key.r=key.j=0;$('msg').hidden=true;$('home').hidden=false;$('g').classList.add('home')}
@@ -200,7 +208,13 @@ function waves(dt){(L[n].waves||[]).forEach(([x,floor],k)=>{const o=lv.getObject
 function lasers(){return (L[n].lasers||[]).some(([x,y],k)=>{const s=(time+k)%3,on=s<1.2,o=lv.getObjectByName('Laser_'+(k+1));
  const b=o&&o.getObjectByName('Beam');if(b)b.visible=on||(s>2.5&&Math.sin(time*30)>0);
  return on&&Math.abs(p.x-x)<.45&&p.y-RAD<y+1.8&&p.y+RAD>y})}
+function lifts(){for(const m of L[n].lifts||[]){const top=(m.low+m.high)/2-Math.cos(time*m.speed)*(m.high-m.low)/2;
+  if(!m.s){m.s=[m.x-m.half,m.x+m.half,top,top-.45];L[n].solids.push(m.s)}
+  const on=p.x+RAD*.6>m.s[0]&&p.x-RAD*.6<m.s[1]&&v.y<=0&&p.y-RAD>m.s[2]-.3&&p.y-RAD<m.s[2]+.08;
+  m.s[2]=top;m.s[3]=top-.45;if(on){p.y=top+RAD;v.y=0;ground=true}
+  const o=lv.getObjectByName(m.name);if(o)o.position.y=top-4.4}}
 function step(dt){
+ lifts();
  if(lasers())return die();
  waves(dt);
  if(jets())return die();
