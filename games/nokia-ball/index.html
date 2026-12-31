@@ -37,12 +37,28 @@ canvas{position:fixed;inset:0;display:block}
 #slots{flex:1;display:flex;justify-content:center;align-items:center}.card{margin:0 -.2cqw!important}.card img{max-width:27cqw!important}
 .arrow{flex:0 0 auto;width:52px;height:52px;border-radius:50%;border:3px solid #fff;background:#0a6cf0;color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 0 #063a85}
 .arrow:disabled{opacity:.35}
+#msg{width:min(300px,62%)!important;max-width:none!important;padding:12px 18px 18px!important;border-radius:26px!important;border:4px solid #ffd23f;
+ background:linear-gradient(#2aa8ff,#0750c8)!important;color:#fff!important;box-shadow:0 0 0 4px #06327f,0 12px 28px #0008;animation:pop .35s cubic-bezier(.2,1.6,.4,1) both}
+#msg.won{top:10px!important;bottom:auto!important}#msg.lost{top:50%!important;bottom:auto!important;translate:0 -50%}
+#msg h2{margin:2px 0 6px;font-size:26px;text-shadow:0 3px 0 #06327f}#msg p{margin:4px 0 12px;font-weight:700}
+.score{display:inline-flex;align-items:center;gap:8px;background:#0004;border-radius:20px;padding:4px 16px;font-size:20px}
+.score i{width:18px;height:18px;border-radius:50%;background:#ffc400;box-shadow:inset 0 0 0 4px #e69500}
+#msg button{display:block;width:100%;margin-top:9px;font-size:18px!important;border-radius:16px!important;border:2px solid #fff!important;color:#fff;padding:9px!important;text-shadow:0 2px 0 #0005}
+#again{background:linear-gradient(#6fe04a,#279b1c)!important;box-shadow:0 5px 0 #15640e}
+#menu{background:linear-gradient(#ffb829,#f07800);box-shadow:0 5px 0 #a34f00;font:inherit;font-weight:700}
+#msg button:active{transform:translateY(4px);box-shadow:none}
+@keyframes pop{from{scale:.4;opacity:0}}
+#lv{width:46px;height:46px;border-radius:14px!important;padding:0!important;display:flex;align-items:center;justify-content:center;background:linear-gradient(#ffb829,#f07800)!important;color:#fff!important;border:2px solid #fff!important;box-shadow:0 4px 0 #a34f00}
+#hud{background:linear-gradient(#2aa8ff,#0750c8)!important;color:#fff!important;border:2px solid #ffd23f;box-shadow:0 4px 0 #06327f}
+.arrow{background:linear-gradient(#ffb829,#f07800)!important;box-shadow:0 5px 0 #a34f00!important}
+.b{bottom:42px!important}
+#l{left:calc(48px + var(--s))!important}#r{left:calc(140px + var(--s))!important}#j{right:56px!important}
 </style></head><body>
 <div id="g"><div id="hud" dir="ltr">Loading…</div>
 <button id="lv" aria-label="Home"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M12 3l10 9h-3v9h-5v-6h-4v6H5v-9H2z"/></svg></button>
 <button class="b" id="l" aria-label="Left"><svg viewBox="0 0 24 24" width="34" height="34" fill="currentColor" aria-hidden="true"><path d="M16 4v16L4 12z"/></svg></button><button class="b" id="r" aria-label="Right"><svg viewBox="0 0 24 24" width="34" height="34" fill="currentColor" aria-hidden="true"><path d="M8 4v16l12-8z"/></svg></button><button class="b" id="j" aria-label="Jump"><svg viewBox="0 0 24 24" width="34" height="34" fill="currentColor" aria-hidden="true"><path d="M12 3l9 10h-5v8H8v-8H3z"/></svg></button>
 <div id="home"><img id="logo" alt="Nokia Ball" src="images/logo.webp"><div id="cards"><button class="card" data-n="0" aria-label="Level 1"><img alt="" src="images/level1.webp"></button><button class="card" data-n="1" aria-label="Level 2"><img alt="" src="images/level2.webp"></button><button class="card" data-n="2" aria-label="Level 3"><img alt="" src="images/level3.webp"></button><button class="card" data-n="3" aria-label="Level 4"><img alt="" src="images/level4.webp"></button><button class="card" data-n="4" aria-label="Level 5"><img alt="" src="images/level5.webp"></button><button class="card" data-n="5" aria-label="Level 6"><img alt="" src="images/level6.webp"></button><button class="card" data-n="6" aria-label="Level 7"><img alt="" src="images/level7.webp"></button><button class="card" data-n="7" aria-label="Level 8"><img alt="" src="images/level8.webp"></button><button class="card" data-n="8" aria-label="Level 9"><img alt="" src="images/level9.webp"></button><button class="card" data-n="9" aria-label="Level 10"><img alt="" src="images/level10.webp"></button><button class="card" data-n="10" aria-label="Level 11"><img alt="" src="images/level11.webp"></button><button class="card" data-n="11" aria-label="Level 12"><img alt="" src="images/level12.webp"></button><button class="card" data-n="12" aria-label="Level 13"><img alt="" src="images/level13.webp"></button></div></div>
-<div id="msg" dir="ltr" hidden><p id="mt"></p><button id="again">Play again</button></div></div>
+<div id="msg" dir="ltr" hidden><p id="mt"></p><button id="again">Try Again</button><button id="menu">Menu</button></div></div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script>
@@ -123,7 +139,7 @@ const L=[
  rocks:[1.6, 3.6, 4.4].map((floor,k)=>({name:'FallingRock_'+(k+1),floor}))},
 {min:-13.6,max:98.6,spawn:[-11,1],goal:97,water:[0,0],cps:[[2.8, 3.8], [10.8, 3], [26.8, 4.4], [45.8, 3.6], [55.8, 6], [73.8, 4.8]],springs:[[37.3, 2.5], [71.3, 5.5], [84.7, 6.5]],
  solids:[...[[-14,-8,0],[-5.5,0,1.2],[0,1,2],[1,2,2.8],[2,7,2.8],[10,15,2],[26,31,3.4],[31,32,2.6],[32,33,1.8],[33,38,1.8],[45,50,2.6],[50,51,3.4],[54,55,5],[55,60,5],[68,69,5.6],[69,72,4.8],[73,78,3.8],[80,82.5,5],[83,85.5,5.8],[86,91,4.6],[93.5,99,5.2]].map(s=>[...s,-3]),...[[15,17,2.8],[17.5,20,3.6],[36.4,39,4.6],[51,54,4.2],[64,68,6.4],[70.4,73,7.6],[83.8,86.4,8.6]].map(s=>[...s,99])],
- spikes:[[14.3, 2], [29.9, 3.4], [49.4, 2.6], [69.9, 4.8], [90.3, 4.6]],movers:[{name:'Mover_1',x:23,top:4.2,amp:1.7,speed:.8,half:1.3},{name:'Mover_2',x:41.5,top:1.8,amp:2.2,speed:.8,half:1.3}],fans:[[6.4,2.8,8],[59.3,5,10]],
+ spikes:[[14.3, 2], [29.9, 3.4], [49.4, 2.6], [69.9, 4.8]],shift:{SpikeTile_5:-999},movers:[{name:'Mover_1',x:23,top:4.2,amp:1.7,speed:.8,half:1.3},{name:'Mover_2',x:41.5,top:1.8,amp:2.2,speed:.8,half:1.3}],fans:[[6.4,2.8,8],[59.3,5,10]],
  enemies:[{name:'Enemy_1',x:4.6,y:2.8,amp:.5},{name:'Enemy_2',x:13,y:2.0,amp:.5},{name:'Enemy_3',x:35.6,y:1.8,amp:.5},{name:'Enemy_4',x:28.8,y:5.08,amp:.5},{name:'Enemy_5',x:48.2,y:2.6,amp:.5},{name:'Enemy_6',x:58,y:5.0,amp:.5},{name:'Enemy_7',x:65.5,y:7.88,amp:.5},{name:'Enemy_8',x:76,y:3.8,amp:.5},{name:'Enemy_9',x:88.6,y:4.6,amp:.5},{name:'Enemy_10',x:89,y:6.28,amp:.5}],
  rocks:[2.8, 6.4, 3.8].map((floor,k)=>({name:'FallingRock_'+(k+1),floor}))},
 {min:-15.6,max:97.6,spawn:[-11,1],goal:95.5,water:[0,0],cps:[[-3.4, 1], [5.8, 2.6], [16.2, 3.4], [35.8, 6.8], [54.8, 5.4], [72.8, 4.8]],springs:[[36.8, 6.47], [69.8, 5.07], [86.8, 5.07]],
@@ -166,23 +182,22 @@ function boom(){snd('firework');const N=90,a=new Float32Array(N*3),vel=[],o=new 
 function sticker(){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:TEX[st.length%TEX.length],depthTest:false,transparent:true}));
  const side=(st.length%2?1:-1)*(.9+Math.random()*1.6);s.position.set(p.x-.5,p.y-1.5,side);s.userData={age:0,top:p.y+.6+Math.random()*1.6};S.add(s);st.push(s)}
 function celebrate(dt){T+=dt;
- const ease=q=>{q=Math.max(0,Math.min(1,q));return q*q*(3-2*q)},back=ease(T/1.3),turn=ease((T-1.3)/2);
- const d0=Math.max(11,4.2/(Math.tan(.366)*C.aspect)),dist=d0+5*back-(d0-2)*turn,a=turn*Math.PI/2;
+ const ease=q=>{q=Math.max(0,Math.min(1,q));return q*q*(3-2*q)},back=ease(T/.6),turn=ease((T-.6)/1.1);
+ const d0=Math.max(11,4.2/(Math.tan(.366)*C.aspect)),dist=d0+5*back-(d0-2)*turn,a=turn*Math.PI*.27;
  const tx=cx+(p.x-cx)*back,ty=1.1+cy+(p.y+.5-1.1-cy)*back,h=1.5+d0*.08+1.5*back-2.2*turn;
  C.position.set(tx+Math.sin(a)*dist,ty+h,Math.cos(a)*dist);C.lookAt(tx,ty,0);
- if(T>2.8){if(!paper.length)confetti();
+ if(T>1.3){if(!paper.length)confetti();
   for(const m of paper){const u=m.userData;u.v.y=Math.max(u.v.y-6*dt,-1.1);u.v.x*=1-dt;u.v.z*=1-dt;m.position.addScaledVector(u.v,dt);m.rotation.x+=dt*u.s;m.rotation.y+=dt*u.s*.7}
-  ball.position.y=p.y+Math.abs(Math.sin((T-2.8)*5))*.6;
-  if(T>nextBoom){boom();nextBoom=T+.35}
-  if(st.length<10&&T>2.8+st.length*.25)sticker()}
+  ball.position.y=p.y+Math.abs(Math.sin((T-1.3)*5))*.6;
+  if(T>nextBoom){boom();nextBoom=T+.35}}
  for(const s of st){const u=s.userData;u.age+=dt;s.position.y+=(u.top-s.position.y)*Math.min(1,dt*3);s.scale.setScalar(Math.min(1,u.age*2.5)*1.2);s.material.rotation=Math.sin(u.age*3)*.15}
  for(let i=fx.length-1;i>=0;i--){const m=fx[i],u=m.userData,q=m.geometry.attributes.position;u.age+=dt;
   u.vel.forEach((w,k)=>{w.y-=2.5*dt;q.setXYZ(k,q.getX(k)+w.x*dt,q.getY(k)+w.y*dt,q.getZ(k)+w.z*dt)});q.needsUpdate=true;
   m.material.opacity=Math.max(0,1-u.age/1.4);if(u.age>1.4){S.remove(m);m.geometry.dispose();fx.splice(i,1)}}
- if(T>5&&$('msg').hidden){$('mt').textContent=winText;$('msg').hidden=false}}
+ if(T>2.6&&$('msg').hidden){$('mt').innerHTML=winText;$('msg').hidden=false}}
 function start(){clearFx();if(lv)S.remove(lv);lv=models[n];S.add(lv);for(const[k,x]of Object.entries(L[n].shift||{})){const o=lv.getObjectByName(k);if(o)o.position.x=x}coins=[];time=0;S.background.set(n===12?0x5b6ea8:n===11?0xf7b27a:n===10?0x0b4f7a:n===9?0x9fdcc0:n===8?0x070a1f:n===7?0x7fd6ff:n===6?0xf2a65a:n===5?0x4a1c14:n===4?0x2a1430:n>=2?0x1c2a5e:0x8fd3ff);(L[n].enemies||[]).forEach(e=>{const o=lv.getObjectByName(e.name);if(o)o.visible=true});lv.traverse(o=>{if(/^Coin_\d+$/.test(o.name)){o.visible=true;coins.push(o)}});
  spawn=L[n].spawn;lives=n?5:3;got=0;done=false;$('msg').hidden=true;$('home').hidden=true;music(true);$('g').classList.remove('home');respawn();cx=p.x;cy=0;hud()}
-function end(t,win){done=true;music(false);snd(win?'win':'gameover');key.l=key.r=key.j=0;$('again').textContent=win&&n<12?`Play Level ${n+2}`:'Play again';next=win&&n<12;if(win){T=0;nextBoom=0;winText=t;v.x=0;$('g').classList.add('win')}else{$('mt').textContent=t;$('msg').hidden=false}}
+function end(t,win){done=true;$('msg').className=win?'won':'lost';music(false);snd(win?'win':'gameover');key.l=key.r=key.j=0;$('again').textContent=win&&n<12?`Play Level ${n+2}`:'Try Again';next=win&&n<12;if(win){T=0;nextBoom=0;winText=t;v.x=0;$('g').classList.add('win')}else{$('mt').innerHTML=t;$('msg').hidden=false}}
 let next=false,cx=-4,cy=0;
 $('again').onclick=()=>{if(next)play(n+1);else start()};
 function home(){music(false);clearFx();page=Math.floor(n/3);show();done=true;key.l=key.r=key.j=0;$('msg').hidden=true;$('home').hidden=false;$('g').classList.add('home')}
@@ -194,8 +209,8 @@ const prev=arrow('Previous levels','M16 3v18L4 12z',-1),nxt=arrow('More levels',
 function show(){const last=Math.ceil(all.length/3)-1;page=Math.max(0,Math.min(last,page));
  all.forEach((c,k)=>c.style.setProperty('display',Math.floor(k/3)===page?'flex':'none','important'));prev.disabled=page===0;nxt.disabled=page===last}
 show();
-$('lv').onclick=home;document.querySelectorAll('.card').forEach(c=>c.onclick=()=>{if(!models)return;play(+c.dataset.n)});
-function die(){lives--;hud();if(lives>0)snd('die');if(lives<=0)end('Game over! Don’t give up');else respawn()}
+$('lv').onclick=home;$('menu').onclick=home;document.querySelectorAll('.card').forEach(c=>c.onclick=()=>{if(!models)return;play(+c.dataset.n)});
+function die(){lives--;hud();if(lives>0)snd('die');if(lives<=0)end('<h2>Game Over</h2><p>Don’t give up, try again!</p>');else respawn()}
 function moving(dt){time+=dt;
  for(const m of L[n].movers||[]){const x=m.x+Math.sin(time*m.speed)*m.amp;
   const h=m.half||.7;if(!m.s){m.s=[x-h,x+h,m.top,m.top-.45];L[n].solids.push(m.s)}
@@ -251,7 +266,7 @@ function step(dt){
  if(L[n].spikes.some(([x,y])=>Math.abs(p.x-x)<.45+RAD*.5&&p.y-RAD<y+.55&&p.y+RAD>y)||p.y<-1.3||(L[n].pits||[]).some(([a,b,y])=>p.x>a&&p.x<b&&p.y<y)||(L[n].pit&&p.x>L[n].pit[0]&&p.x<L[n].pit[1]&&p.y<L[n].pit[2])||(p.x>L[n].water[0]&&p.x<L[n].water[1]&&p.y<-.55))return die();
  for(const c of coins)if(c.visible&&Math.hypot(c.position.x-p.x,c.position.y-p.y)<.7){c.visible=false;got++;snd('coin');hud()}
  for(const c of L[n].cps)if(p.x>c[0]&&spawn[0]<c[0]){spawn=c;snd('checkpoint')}
- if(p.x>L[n].goal&&ground)end(`Level ${n+1} complete! Coins: ${got}/${coins.length}`,true);
+ if(p.x>L[n].goal&&ground)end(`<h2>Level ${n+1} Complete!</h2><p class="score"><i></i>${got} / ${coins.length}</p>`,true);
 }
 const loader=new THREE.GLTFLoader();
 const load=url=>new Promise((ok,no)=>loader.load(url,g=>ok(g.scene),undefined,()=>no(new Error(url))));
