@@ -30,7 +30,7 @@
     "featured": true,
     "order": 7,
     "added": "2026-12-31",
-    "icon": "/games/nokia-ball/images/512.png"
+    "icon": "./games/nokia-ball/images/512.png"
   },
   {
     "title": "3D Blocks",
